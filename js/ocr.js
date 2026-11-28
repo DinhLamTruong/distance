@@ -5,8 +5,15 @@
   'use strict';
 
   let cachedWorkerPromise = null;
+  let cachedBrowserOcrSessionPromise = null;
+  let cachedBrowserOcrVocabPromise = null;
+  let addressKnowledgeEntries = [];
+  let administrativeCatalog = null;
   const LOCAL_AI_MODEL = 'qwen2.5vl:3b';
   const LOCAL_AI_URL = 'http://127.0.0.1:11434/api/chat';
+  const BROWSER_OCR_MODEL_PATH = './models/asternet/asternet.onnx';
+  const BROWSER_OCR_VOCAB_PATH = './models/asternet/vocab.json';
+  const BROWSER_OCR_RUNTIME_PATH = './libs/onnxruntime/';
 
   /**
    * Tải thư viện Tesseract.js (ưu tiên local libs, fallback sang CDN)
@@ -49,6 +56,87 @@
     throw lastError || new Error('Không thể tải thư viện Tesseract.js.');
   }
 
+  function canRunBrowserOcr() {
+    const protocol = window.location.protocol;
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    return window.isSecureContext && !!window.navigator.gpu &&
+      (protocol === 'https:' || (protocol === 'http:' && localHost));
+  }
+
+  async function loadBrowserOcrSession(statusCallback) {
+    if (!canRunBrowserOcr()) {
+      throw new Error('OCR WebGPU cần HTTPS hoặc localhost cùng trình duyệt có WebGPU.');
+    }
+
+    if (!window.ort) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          script.remove();
+          reject(new Error('Hết thời gian tải ONNX Runtime cục bộ.'));
+        }, 15000);
+        script.src = new URL(BROWSER_OCR_RUNTIME_PATH + 'ort.webgpu.min.js', document.baseURI).href;
+        script.async = true;
+        script.onload = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          script.remove();
+          reject(new Error('Không tải được ONNX Runtime trong repo.'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    if (!cachedBrowserOcrSessionPromise) {
+      cachedBrowserOcrSessionPromise = (async () => {
+        statusCallback?.('Đang khởi tạo WebGPU và nạp model OCR tiếng Việt (khoảng 43 MB)...');
+        const runtime = window.ort;
+        runtime.env.wasm.wasmPaths = new URL(BROWSER_OCR_RUNTIME_PATH, document.baseURI).href;
+        runtime.env.wasm.numThreads = 1;
+        runtime.env.wasm.proxy = false;
+        runtime.env.logLevel = 'error';
+        const modelUrl = new URL(BROWSER_OCR_MODEL_PATH, document.baseURI).href;
+        return runtime.InferenceSession.create(modelUrl, {
+          executionProviders: ['webgpu'],
+          graphOptimizationLevel: 'all'
+        });
+      })();
+    }
+
+    try {
+      return await cachedBrowserOcrSessionPromise;
+    } catch (error) {
+      cachedBrowserOcrSessionPromise = null;
+      throw error;
+    }
+  }
+
+  async function loadBrowserOcrVocab() {
+    if (!cachedBrowserOcrVocabPromise) {
+      cachedBrowserOcrVocabPromise = (async () => {
+        const response = await fetch(new URL(BROWSER_OCR_VOCAB_PATH, document.baseURI));
+        if (!response.ok) {
+          throw new Error(`Không tải được bảng ký tự OCR (${response.status}).`);
+        }
+        const data = await response.json();
+        if (!Array.isArray(data.chars) || data.chars.length !== 227 || data.chars[0] !== '<blank>') {
+          throw new Error('Bảng ký tự OCR không khớp với model đã đóng gói.');
+        }
+        return data.chars;
+      })();
+    }
+
+    try {
+      return await cachedBrowserOcrVocabPromise;
+    } catch (error) {
+      cachedBrowserOcrVocabPromise = null;
+      throw error;
+    }
+  }
+
   /**
    * Khởi tạo worker OCR một lần và tái sử dụng (giúp scan nhanh vượt trội)
    */
@@ -69,9 +157,9 @@
 
       // Cấu hình local offline trong D:\distance\libs
       const localConfig = {
-        workerPath: './libs/worker.min.js',
-        corePath: './libs/core',
-        langPath: './libs/lang',
+        workerPath: new URL('./libs/worker.min.js', document.baseURI).href,
+        corePath: new URL('./libs/core/', document.baseURI).href,
+        langPath: new URL('./libs/lang/', document.baseURI).href,
         gzip: true,
         cacheMethod: 'write',
         logger
@@ -390,6 +478,235 @@
     return canvas;
   }
 
+  function percentileFromHistogram(histogram, count, percentile) {
+    const target = Math.floor((count - 1) * percentile);
+    let cumulative = 0;
+    for (let value = 0; value < histogram.length; value++) {
+      cumulative += histogram[value];
+      if (cumulative > target) return value;
+    }
+    return 255;
+  }
+
+  function prepareBrowserOcrLine(source, bbox) {
+    const x0 = Math.max(0, Math.floor(bbox.x0) - 1);
+    const y0 = Math.max(0, Math.floor(bbox.y0) - 1);
+    const x1 = Math.min(source.width, Math.ceil(bbox.x1) + 1);
+    const y1 = Math.min(source.height, Math.ceil(bbox.y1) + 1);
+    if (x1 <= x0 || y1 <= y0) return null;
+
+    const original = cropCanvas(source, { x0, y0, x1, y1 });
+    const context = original.getContext('2d', { willReadFrequently: true });
+    const pixels = context.getImageData(0, 0, original.width, original.height);
+    const { width, height, data } = pixels;
+    const borderHistogram = new Uint32Array(256);
+    const centerHistogram = new Uint32Array(256);
+    let borderCount = 0;
+    let centerCount = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const offset = (y * width + x) * 4;
+        const gray = Math.round(data[offset] * 0.299 + data[offset + 1] * 0.587 + data[offset + 2] * 0.114);
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+          borderHistogram[gray]++;
+          borderCount++;
+        } else if (x >= 5 && x < width - 5 && y >= 2 && y < height - 2) {
+          centerHistogram[gray]++;
+          centerCount++;
+        }
+      }
+    }
+    if (!centerCount) {
+      centerHistogram.set(borderHistogram);
+      centerCount = borderCount;
+    }
+    const background = percentileFromHistogram(borderHistogram, borderCount, 0.5);
+    const bright = percentileFromHistogram(centerHistogram, centerCount, 0.9) - background;
+    const dark = background - percentileFromHistogram(centerHistogram, centerCount, 0.1);
+    if ((bright > dark && bright > 20) || background < 90) {
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = 255 - data[i];
+        data[i + 1] = 255 - data[i + 1];
+        data[i + 2] = 255 - data[i + 2];
+      }
+      context.putImageData(pixels, 0, 0);
+    }
+
+    let red = 0;
+    let green = 0;
+    let blue = 0;
+    for (let y = 0; y < height; y++) {
+      const left = (y * width) * 4;
+      const right = (y * width + width - 1) * 4;
+      red += data[left] + data[right];
+      green += data[left + 1] + data[right + 1];
+      blue += data[left + 2] + data[right + 2];
+    }
+    const sideCount = Math.max(1, height * 2);
+    const padded = document.createElement('canvas');
+    padded.width = width + 4;
+    padded.height = height;
+    const paddedContext = padded.getContext('2d');
+    paddedContext.fillStyle = `rgb(${Math.round(red / sideCount)}, ${Math.round(green / sideCount)}, ${Math.round(blue / sideCount)})`;
+    paddedContext.fillRect(0, 0, padded.width, padded.height);
+    paddedContext.drawImage(original, 2, 0);
+
+    const aspectRatio = padded.width / Math.max(1, padded.height);
+    const widthScale = aspectRatio > 3
+      ? Math.min(1.25, 1 + (aspectRatio - 3) * 0.02)
+      : 1;
+    let resizedWidth = Math.max(16, Math.floor((32 / Math.max(1, padded.height)) * padded.width * widthScale));
+    resizedWidth = Math.ceil(resizedWidth / 4) * 4;
+    const resized = document.createElement('canvas');
+    resized.width = resizedWidth;
+    resized.height = 32;
+    const resizedContext = resized.getContext('2d', { willReadFrequently: true });
+    resizedContext.imageSmoothingEnabled = true;
+    resizedContext.imageSmoothingQuality = 'high';
+    resizedContext.drawImage(padded, 0, 0, resizedWidth, 32);
+
+    const resizedPixels = resizedContext.getImageData(0, 0, resizedWidth, 32).data;
+    const tensor = new Float32Array(3 * 32 * resizedWidth);
+    const planeSize = 32 * resizedWidth;
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < resizedWidth; x++) {
+        const pixelOffset = (y * resizedWidth + x) * 4;
+        const tensorOffset = y * resizedWidth + x;
+        tensor[tensorOffset] = resizedPixels[pixelOffset] / 255;
+        tensor[planeSize + tensorOffset] = resizedPixels[pixelOffset + 1] / 255;
+        tensor[(planeSize * 2) + tensorOffset] = resizedPixels[pixelOffset + 2] / 255;
+      }
+    }
+    return { tensor, width: resizedWidth };
+  }
+
+  function isBrowserAddressLine(text) {
+    const value = String(text || '').trim();
+    if (value.length < 2 || !/[\p{L}\d]/u.test(value)) return false;
+    if (getServiceType(value) || /\b\d{1,2}:\d{2}\b/u.test(value)) return false;
+    if (parseFareText(value, true) !== null || /^(?:đ|đồng|vnd)$/iu.test(value)) return false;
+    return true;
+  }
+
+  function decodeBrowserOcrBatch(output, batchIndex, batchSize, inputWidth, characters) {
+    const [timeSteps, outputBatch, classCount] = output.dims;
+    if (outputBatch !== batchSize || classCount !== characters.length) {
+      throw new Error('Kích thước đầu ra model OCR không khớp.');
+    }
+    const usableTimeSteps = Math.min(timeSteps, Math.ceil(inputWidth / 4));
+    const plane = output.data;
+    let text = '';
+    let previous = -1;
+    let probabilitySum = 0;
+    let characterSteps = 0;
+    for (let time = 0; time < usableTimeSteps; time++) {
+      const offset = (time * batchSize + batchIndex) * classCount;
+      let bestIndex = 0;
+      let bestLogProbability = -Infinity;
+      for (let charIndex = 0; charIndex < classCount; charIndex++) {
+        const value = plane[offset + charIndex];
+        if (value > bestLogProbability) {
+          bestLogProbability = value;
+          bestIndex = charIndex;
+        }
+      }
+      if (bestIndex !== previous && bestIndex !== 0) {
+        text += characters[bestIndex];
+        probabilitySum += Math.exp(bestLogProbability);
+        characterSteps++;
+      }
+      previous = bestIndex;
+    }
+    return {
+      text: text.trim().replace(/\s+/gu, ' '),
+      meanTokenProbability: characterSteps ? probabilitySum / characterSteps : 0
+    };
+  }
+
+  async function recognizeBrowserOcrLines(ocrData, canvas, statusCallback) {
+    if (!canRunBrowserOcr()) {
+      throw new Error('OCR WebGPU cần HTTPS hoặc localhost cùng trình duyệt có WebGPU.');
+    }
+    const candidates = (ocrData.lines || [])
+      .filter(line => isBrowserAddressLine(line.text) && line.bbox)
+      .map(line => ({
+        line,
+        originalText: line.text,
+        prepared: prepareBrowserOcrLine(canvas, line.bbox)
+      }))
+      .filter(item => item.prepared);
+    if (!candidates.length) return { data: ocrData, linesProcessed: 0, linesSuggested: 0 };
+
+    const session = await loadBrowserOcrSession(statusCallback);
+    const characters = await loadBrowserOcrVocab();
+    const enhancedData = {
+      ...ocrData,
+      lines: ocrData.lines.map(line => ({ ...line }))
+    };
+    const enhancedByLine = new Map(
+      enhancedData.lines.map((line, index) => [ocrData.lines[index], line])
+    );
+    let linesProcessed = 0;
+    let linesSuggested = 0;
+
+    for (let start = 0; start < candidates.length; start += 8) {
+      const batch = candidates.slice(start, start + 8);
+      const maxWidth = Math.max(...batch.map(item => item.prepared.width));
+      const planeSize = 32 * maxWidth;
+      const input = new Float32Array(batch.length * 3 * planeSize).fill(1);
+      batch.forEach((item, batchIndex) => {
+        const { tensor, width } = item.prepared;
+        for (let channel = 0; channel < 3; channel++) {
+          for (let y = 0; y < 32; y++) {
+            const sourceStart = (channel * 32 + y) * width;
+            const targetStart = ((batchIndex * 3 + channel) * 32 + y) * maxWidth;
+            input.set(tensor.subarray(sourceStart, sourceStart + width), targetStart);
+          }
+        }
+      });
+
+      const result = await session.run({
+        [session.inputNames[0]]: new window.ort.Tensor('float32', input, [
+          batch.length, 3, 32, maxWidth
+        ])
+      });
+      const output = result[session.outputNames[0]];
+      if (!output || !Array.isArray(output.dims) || output.dims.length !== 3) {
+        throw new Error('Model OCR không trả về chuỗi ký tự hợp lệ.');
+      }
+
+      batch.forEach((item, batchIndex) => {
+        const decoded = decodeBrowserOcrBatch(
+          output,
+          batchIndex,
+          batch.length,
+          item.prepared.width,
+          characters
+        );
+        if (!decoded.text || decoded.meanTokenProbability < 0.8) return;
+        const visibleTruncation = item.originalText.match(/(?:\.{2,}|…)\s*$/u)?.[0].trim();
+        if (visibleTruncation && !/(?:\.{2,}|…)\s*$/u.test(decoded.text)) {
+          decoded.text += visibleTruncation;
+        }
+        const line = enhancedByLine.get(item.line);
+        line.tesseractText = item.originalText;
+        line.browserOcrText = decoded.text;
+        line.browserOcrMeanTokenProbability = decoded.meanTokenProbability;
+        line.browserOcrSuggested = decoded.text !== item.originalText.trim().replace(/\s+/gu, ' ');
+        if (line.browserOcrSuggested) {
+          linesSuggested++;
+        }
+        linesProcessed++;
+      });
+    }
+
+    return {
+      data: enhancedData,
+      linesProcessed,
+      linesSuggested
+    };
+  }
+
   function parseLocalAiTrip(content) {
     let trip;
     try {
@@ -406,6 +723,7 @@
   async function recognizeLocalAiTrip(canvas, ocrText) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120000);
+    const administrativeCandidates = getAdministrativeUnitCandidates(ocrText);
     let response;
     try {
       response = await fetch(LOCAL_AI_URL, {
@@ -420,7 +738,11 @@
           messages: [{
             role: 'user',
             content: [
-              'Đọc đúng một card chuyến từ ảnh. Chỉ ghi nội dung nhìn thấy; không tự tìm, suy đoán hay chuẩn hóa địa chỉ. Giữ nguyên dấu tiếng Việt, tên địa điểm, số nhà, giá, và dấu ... nếu bị cắt. Phân biệt điểm đón/lấy hàng với điểm đến theo nhãn/icon trong ảnh. Văn bản OCR tham khảo (có thể sai):',
+              'Đọc đúng một card chuyến từ ảnh. Ghi trung thực nội dung nhìn thấy và không tự thêm số nhà hoặc tên đường. Giữ nguyên dấu tiếng Việt, tên địa điểm, giá và dấu ... nếu bị cắt. Phân biệt điểm đón/lấy hàng với điểm đến theo nhãn/icon trong ảnh. Văn bản OCR tham khảo (có thể sai):',
+              'Hãy khôi phục phần cuối bị giao diện rút gọn bằng ... hoặc … từ ngữ cảnh của chính card và tên địa điểm đã biết, nhưng chỉ khi cách hoàn chỉnh có căn cứ rõ ràng. Nếu còn nhiều khả năng, giữ nguyên dấu cắt và ghi tên trường vào uncertain_fields. Không tự thêm số nhà hoặc tên đường chưa có căn cứ.',
+              administrativeCandidates.length
+                ? `Tên đơn vị hành chính tham khảo (không tự đổi tên lịch sử sang tên hiện hành; chỉ dùng nếu khớp với ảnh):\n${administrativeCandidates.join('\n')}`
+                : 'Không có gợi ý đơn vị hành chính đủ khớp; không tự đoán tên phường/xã/quận/huyện.',
               ocrText || '(không có)',
               'Trả về JSON với đúng các khóa: time (HH:mm hoặc null), date (dd/mm hoặc null), service (tên loại dịch vụ hoặc null), price_min (số VND hoặc null), price_max (số VND hoặc null), pickup (chuỗi hoặc null), dropoff (chuỗi hoặc null), uncertain_fields (mảng tên trường còn không chắc). Không thêm nội dung ngoài JSON.'
             ].join('\n'),
@@ -501,6 +823,229 @@
     return cleaned;
   }
 
+  function normalizeKnowledgeText(value) {
+    return value.normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/đ/giu, 'd')
+      .toLowerCase()
+      .replace(/(?:\.{2,}|…)/gu, ' ')
+      .replace(/[^\p{L}\d]+/gu, ' ')
+      .trim()
+      .replace(/\s+/gu, ' ');
+  }
+
+  function normalizeAdministrativeSearchText(value) {
+    return normalizeKnowledgeText(value)
+      .replace(/(^|\s)q(?=\s|$)/gu, '$1quan')
+      .replace(/(^|\s)p(?=\s|$)/gu, '$1phuong')
+      .replace(/(^|\s)tp(?=\s|$)/gu, '$1thanh pho')
+      .replace(/(^|\s)tx(?=\s|$)/gu, '$1thi xa')
+      .replace(/(^|\s)h(?=\s|$)/gu, '$1huyen');
+  }
+
+  function validateAdministrativeCatalog(data) {
+    if (data === undefined) return null;
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        data.version !== 1 || !Array.isArray(data.current_units) ||
+        data.current_units.length > 200 ||
+        !Array.isArray(data.historical_districts) ||
+        data.historical_districts.length > 100 ||
+        !Array.isArray(data.former_provinces) ||
+        data.former_provinces.length > 10) {
+      throw new Error('Danh mục hành chính không đúng định dạng hoặc vượt giới hạn.');
+    }
+
+    const seenCurrentNames = new Set();
+    const currentUnits = data.current_units.map((unit, index) => {
+      if (!unit || typeof unit !== 'object' || Array.isArray(unit) ||
+          typeof unit.name !== 'string' ||
+          !['ward', 'commune', 'special_zone'].includes(unit.type) ||
+          !Array.isArray(unit.former_units) || unit.former_units.length > 20 ||
+          unit.former_units.some(former =>
+            !former || typeof former !== 'object' || Array.isArray(former) ||
+            typeof former.name !== 'string' || former.name.trim().length > 120 ||
+            !['full', 'partial'].includes(former.relationship)
+          )) {
+        throw new Error(`Đơn vị hành chính hiện hành #${index + 1} không hợp lệ.`);
+      }
+
+      const name = unit.name.trim();
+      const normalizedName = name.toLowerCase();
+      if (!name || name.length > 120 || seenCurrentNames.has(normalizedName)) {
+        throw new Error(`Tên đơn vị hành chính hiện hành #${index + 1} bị trống hoặc trùng.`);
+      }
+      seenCurrentNames.add(normalizedName);
+      return {
+        name,
+        type: unit.type,
+        former_units: unit.former_units.map(former => ({
+          name: former.name.trim(),
+          relationship: former.relationship
+        }))
+      };
+    });
+
+    const historicalDistricts = data.historical_districts.map((district, index) => {
+      if (!district || typeof district !== 'object' || Array.isArray(district) ||
+          typeof district.name !== 'string' || typeof district.region !== 'string' ||
+          district.name.trim().length === 0 || district.name.trim().length > 120 ||
+          district.region.trim().length === 0 || district.region.trim().length > 120) {
+        throw new Error(`Đơn vị cấp huyện cũ #${index + 1} không hợp lệ.`);
+      }
+      return { name: district.name.trim(), region: district.region.trim() };
+    });
+
+    const formerProvinces = data.former_provinces.map((province, index) => {
+      if (typeof province !== 'string' || !province.trim() || province.trim().length > 120) {
+        throw new Error(`Tỉnh/thành cũ #${index + 1} không hợp lệ.`);
+      }
+      return province.trim();
+    });
+
+    return { version: 1, current_units: currentUnits, historical_districts: historicalDistricts, former_provinces: formerProvinces };
+  }
+
+  function getAdministrativeUnitCandidates(text) {
+    if (!administrativeCatalog || typeof text !== 'string' || !text.trim()) return [];
+
+    const normalizedText = normalizeAdministrativeSearchText(text);
+    const textTokens = new Set(normalizedText.split(' ').filter(token => token.length > 1));
+    const genericTokens = new Set([
+      'phuong', 'xa', 'dac', 'khu', 'quan', 'huyen', 'thi', 'thanh', 'pho',
+      'ho', 'chi', 'minh', 'tp', 'tinh'
+    ]);
+    const scoreName = name => {
+      const normalizedName = normalizeKnowledgeText(name);
+      if (normalizedName.length > 5 && normalizedText.includes(normalizedName)) return 100;
+      const tokens = normalizedName.split(' ').filter(token =>
+        token.length > 1 && !genericTokens.has(token)
+      );
+      const matched = tokens.filter(token => textTokens.has(token));
+      if (matched.length < 2 && !(matched.length === 1 && matched[0].length >= 7)) return 0;
+      return matched.length * 2 + matched.length / Math.max(tokens.length, 1);
+    };
+
+    const candidates = [];
+    administrativeCatalog.current_units.forEach(unit => {
+      const matches = unit.former_units
+        .map(former => ({ name: former.name, score: scoreName(former.name) }))
+        .filter(former => former.score > 0)
+        .sort((first, second) => second.score - first.score);
+      const score = Math.max(scoreName(unit.name), ...matches.map(match => match.score), 0);
+      if (score > 0) {
+        const formerNames = matches.slice(0, 3).map(match => match.name);
+        candidates.push({
+          score,
+          text: formerNames.length
+            ? `${unit.name} (tên đơn vị cũ liên quan: ${formerNames.join(', ')})`
+            : unit.name
+        });
+      }
+    });
+    administrativeCatalog.historical_districts.forEach(district => {
+      const score = scoreName(district.name);
+      if (score > 0) candidates.push({ score, text: `${district.name} (${district.region})` });
+    });
+
+    const uniqueCandidates = new Map();
+    candidates.sort((first, second) => second.score - first.score).forEach(candidate => {
+      const key = candidate.text.toLowerCase();
+      if (!uniqueCandidates.has(key)) uniqueCandidates.set(key, candidate.text);
+    });
+    return Array.from(uniqueCandidates.values()).slice(0, 6);
+  }
+
+  function validateAddressKnowledge(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        data.version !== 1 || !Array.isArray(data.entries) || data.entries.length > 1000) {
+      throw new Error('JSON địa chỉ không đúng định dạng: cần version 1 và mảng entries (tối đa 1000 mục).');
+    }
+
+    const seenMatches = new Set();
+    const validatedEntries = [];
+    data.entries.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          typeof entry.match !== 'string' || typeof entry.completed !== 'string' ||
+          typeof entry.reason !== 'string' ||
+          (entry.aliases != null && (!Array.isArray(entry.aliases) ||
+            entry.aliases.length > 20 || entry.aliases.some(alias => typeof alias !== 'string')))) {
+        throw new Error(`Mục địa chỉ #${index + 1} cần có match, completed và reason dạng chuỗi; aliases nếu có phải là mảng tối đa 20 chuỗi.`);
+      }
+
+      const completed = entry.completed.trim();
+      const reason = entry.reason.trim();
+      if (!completed || !reason || completed.length > 500 || reason.length > 500) {
+        throw new Error(`Mục địa chỉ #${index + 1} cần có completed và reason hợp lệ.`);
+      }
+
+      for (const rawMatch of [entry.match, ...(entry.aliases || [])]) {
+        const match = rawMatch.trim();
+        const normalizedMatch = normalizeKnowledgeText(match);
+        if (!match || match.length > 500 ||
+            !/(?:\.{2,}|…)\s*$/u.test(match) ||
+          /(?:\.{2,}|…)\s*$/u.test(completed) ||
+          normalizedMatch === normalizeKnowledgeText(completed)) {
+          throw new Error(`Mục địa chỉ #${index + 1} không hợp lệ: match phải bị cắt và completed phải hoàn chỉnh.`);
+        }
+        if (seenMatches.has(normalizedMatch)) {
+          throw new Error(`JSON địa chỉ có match bị trùng ở mục #${index + 1}.`);
+        }
+        seenMatches.add(normalizedMatch);
+        validatedEntries.push({ match, completed, reason });
+      }
+    });
+    if (validatedEntries.length > 1000) {
+      throw new Error('Tổng số match và aliases vượt quá 1000 mục.');
+    }
+
+    return validatedEntries;
+  }
+
+  function setAddressKnowledge(data) {
+    const validatedEntries = validateAddressKnowledge(data);
+    const validatedCatalog = validateAdministrativeCatalog(data.administrative_catalog);
+    addressKnowledgeEntries = validatedEntries;
+    administrativeCatalog = validatedCatalog;
+    return addressKnowledgeEntries.length;
+  }
+
+  function mergeAddressKnowledge(data, options = {}) {
+    const incomingEntries = validateAddressKnowledge(data);
+    const incomingCatalog = data.administrative_catalog === undefined
+      ? null
+      : validateAdministrativeCatalog(data.administrative_catalog);
+    const mergedEntries = new Map(
+      addressKnowledgeEntries.map(entry => [normalizeKnowledgeText(entry.match), entry])
+    );
+    incomingEntries.forEach(entry => {
+      const key = normalizeKnowledgeText(entry.match);
+      if (!options.preferExisting || !mergedEntries.has(key)) {
+        mergedEntries.set(key, entry);
+      }
+    });
+    if (mergedEntries.size > 1000) {
+      throw new Error('Tổng số mục địa chỉ sau khi gộp vượt quá 1000.');
+    }
+
+    addressKnowledgeEntries = Array.from(mergedEntries.values());
+    if (incomingCatalog) administrativeCatalog = incomingCatalog;
+    return addressKnowledgeEntries.length;
+  }
+
+  function inferKnownPickupCompletion(address) {
+    const normalizedAddress = normalizeKnowledgeText(address);
+    const entry = addressKnowledgeEntries.find(rule =>
+      normalizeKnowledgeText(rule.match) === normalizedAddress
+    );
+    if (!entry) return null;
+    return {
+      original: address,
+      completed: entry.completed,
+      source: 'local_json_knowledge',
+      reason: entry.reason
+    };
+  }
+
   function mergeLocalAiTrip(order, rawAiTrip) {
     const aiTrip = normalizedAiTrip(rawAiTrip);
     const original = {
@@ -541,6 +1086,7 @@
       apply('pickup', fixedPickup, order.address, value => {
         order.address = value;
         order.pickup = { ...splitLocation(value), truncated: /(?:\.{2,}|…)\s*$/u.test(value) };
+        delete order.address_inference;
       });
     }
     if (aiTrip.dropoff) {
@@ -563,6 +1109,7 @@
       if (changes.date) order.validation.date_verified = false;
       if (changes.price) order.validation.price_verified = false;
       order.validation.ai_review_required = order.ai.review_required;
+      order.validation.address_inferred = !!order.address_inference;
       order.validation.address_truncated =
         /(?:\.{2,}|…)\s*$/u.test(order.address || '') ||
         /(?:\.{2,}|…)\s*$/u.test(order.dropoff || '') ||
@@ -624,7 +1171,25 @@
   async function recognizeTripCards(canvas, worker, sourceImage = '', options = {}) {
     const regions = detectTripCardRegions(canvas);
     const aiErrors = [];
+    const browserOcrErrors = [];
+    const browserOcrStats = { linesProcessed: 0, linesSuggested: 0 };
     let aiFailure = null;
+    let browserOcrFailure = null;
+    const enhanceWithBrowserOcr = async (data, cardCanvas, cardIndex) => {
+      if (!options.useBrowserOcr) return data;
+      if (browserOcrFailure) return data;
+      try {
+        options.onBrowserOcrStatus?.(`Đang đọc lại dòng địa chỉ bằng model WebGPU ở card ${cardIndex}...`);
+        const result = await recognizeBrowserOcrLines(data, cardCanvas, options.onBrowserOcrStatus);
+        browserOcrStats.linesProcessed += result.linesProcessed;
+        browserOcrStats.linesSuggested += result.linesSuggested;
+        return result.data;
+      } catch (error) {
+        browserOcrFailure = error.message || String(error);
+        browserOcrErrors.push({ cardIndex, message: browserOcrFailure });
+        return data;
+      }
+    };
     const recognizeAi = async (cardCanvas, text, orders, aiOptions) => {
       if (!options.useLocalAi) return orders;
       options.onAiStatus?.(`Đang nhận diện bằng AI cục bộ cho card ${aiOptions.cardIndex || 1}...`);
@@ -647,7 +1212,8 @@
     };
 
     if (!regions.length) {
-      const { data } = await worker.recognize(canvas);
+      const { data: rawData } = await worker.recognize(canvas);
+      const data = await enhanceWithBrowserOcr(rawData, canvas, 1);
       let orders = await extractOrders(data, canvas, worker, {
         sourceImage,
         cardTruncated: false,
@@ -664,7 +1230,9 @@
         rawText: data.text || '',
         cardCount: 0,
         usedCardCrops: false,
-        aiErrors
+        aiErrors,
+        browserOcrErrors,
+        browserOcrStats
       };
     }
 
@@ -672,8 +1240,9 @@
     const rawText = [];
     for (const [index, region] of regions.entries()) {
       const cardCanvas = cropCanvas(canvas, region);
-      const { data } = await worker.recognize(cardCanvas);
-      rawText.push(data.text || '');
+      const { data: rawData } = await worker.recognize(cardCanvas);
+      rawText.push(rawData.text || '');
+      const data = await enhanceWithBrowserOcr(rawData, cardCanvas, index + 1);
       let cardOrders = await extractOrders(data, cardCanvas, worker, {
         sourceImage,
         cardIndex: index + 1,
@@ -701,7 +1270,9 @@
       rawText: rawText.join('\n\n'),
       cardCount: regions.length,
       usedCardCrops: true,
-      aiErrors
+      aiErrors,
+      browserOcrErrors,
+      browserOcrStats
     };
   }
 
@@ -710,6 +1281,12 @@
     const rawLines = (ocrData.lines || [])
       .map(x => ({
         text: normalizeLine(x.text || ''),
+        tesseractText: x.tesseractText || null,
+        browserOcrText: x.browserOcrText || null,
+        browserOcrMeanTokenProbability: Number.isFinite(x.browserOcrMeanTokenProbability)
+          ? x.browserOcrMeanTokenProbability
+          : null,
+        browserOcrSuggested: !!x.browserOcrSuggested,
         y: x.bbox?.y0 ?? 0,
         bbox: x.bbox || null,
         confidence: Number.isFinite(x.confidence) ? x.confidence : null
@@ -812,6 +1389,8 @@
       if (dropoffTruncation && cleanedDropoff && !/(?:\.{2,}|…)\s*$/u.test(cleanedDropoff)) {
         cleanedDropoff += dropoffTruncation;
       }
+      const addressInference = inferKnownPickupCompletion(cleanedPickup);
+      if (addressInference) cleanedPickup = addressInference.completed;
 
       const hasPickup = cleanedPickup && cleanedPickup.length >= 6;
       const isVisiblePartialTrip = options.isCardCrop && options.cardTruncated &&
@@ -845,12 +1424,22 @@
               x1: line.bbox.x1 + (options.offsetX || 0),
               y1: line.bbox.y1 + (options.offsetY || 0)
             } : null;
-            return { text: line.text, confidence: line.confidence, bbox, field_type: fieldType };
+            return {
+              text: line.text,
+              confidence: line.confidence,
+              bbox,
+              field_type: fieldType,
+              tesseract_text: line.tesseractText,
+              browser_ocr_text: line.browserOcrText,
+              browser_ocr_mean_token_probability: line.browserOcrMeanTokenProbability,
+              browser_ocr_suggested: line.browserOcrSuggested
+            };
           });
           const priceMin = fareRange?.min ?? fare;
           const priceMax = fareRange?.max ?? fare;
           orders.push({
             address: cleanedPickup || '',
+            address_inference: addressInference,
             dropoff: cleanedDropoff || null,
             serviceType,
             fare: fareRange?.max ?? fare,
@@ -879,7 +1468,11 @@
               price_verified: !!fare && priceConfidence >= 85 && !priceHasAmbiguousDigits,
               date_verified: !!date,
               address_truncated: addressTruncated,
-              card_truncated: !!options.cardTruncated
+              card_truncated: !!options.cardTruncated,
+              address_inferred: !!addressInference,
+              address_ocr_review: ocrLines.some(line =>
+                line.browser_ocr_suggested && ['pickup', 'dropoff'].includes(line.field_type)
+              )
             }
           });
         }
@@ -912,6 +1505,7 @@
       ocr_lines: order.ocr_lines
     };
     if (order.ai) trip.ai = order.ai;
+    if (order.address_inference) trip.address_inference = order.address_inference;
     return trip;
   }
 
@@ -919,8 +1513,12 @@
     loadTesseractLibrary,
     getOcrWorker,
     prepareOcrImage,
+    canRunBrowserOcr,
     detectTripCardRegions,
     recognizeTripCards,
+    setAddressKnowledge,
+    mergeAddressKnowledge,
+    getAdministrativeUnitCandidates,
     parseLocalAiTrip,
     mergeLocalAiTrip,
     extractOrders,

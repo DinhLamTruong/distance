@@ -1,0 +1,3200 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "match": "Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...",
+      "aliases": [
+        "Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP.HCM - Trụ Sở L...",
+        "Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê..."
+      ],
+      "completed": "Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn",
+      "reason": "Hoàn thiện từ tên cơ sở và phần L... nhìn thấy; địa chỉ cơ sở đầy đủ chưa được xác minh bằng nguồn chính thức."
+    },
+    {
+      "match": "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn...",
+      "aliases": [
+        "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa...",
+        "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, P. Tân Sơn Hòa, Thàn...",
+        "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thành..."
+      ],
+      "completed": "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thành phố Hồ Chí Minh",
+      "reason": "Hoàn thiện phần Thành... theo địa chỉ người dùng cung cấp; cần xác minh với nguồn địa chỉ chính thức."
+    }
+  ],
+  "administrative_catalog": {
+    "version": 1,
+    "as_of": "2025-07-01",
+    "sources": [
+      {
+        "title": "Ngh? quy?t 1685/NQ-UBTVQH15 v? s?p x?p ??n v? h?nh ch?nh c?p x? TP. H? Ch? Minh",
+        "date": "2025-06-16",
+        "publisher": "?y ban Th??ng v? Qu?c h?i; C?ng Th?ng tin ?i?n t? Ch?nh ph?",
+        "url": "https://xaydungchinhsach.chinhphu.vn"
+      },
+      {
+        "title": "D? li?u ??i chi?u ??n v? c?-m?i dvhcvn/20250701",
+        "url": "https://github.com/dvhcvn/20250701/blob/main/mapping/merges.json",
+        "license": "MIT",
+        "copyright": "Copyright (c) 2025 dvhcvn",
+        "license_notice": "MIT License\n\nCopyright (c) 2025 dvhcvn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+      }
+    ],
+    "former_provinces": [
+      "Tỉnh Bình Dương",
+      "Tỉnh Bà Rịa - Vũng Tàu",
+      "Thành phố Hồ Chí Minh"
+    ],
+    "current_units": [
+      {
+        "name": "Phường Sài Gòn",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Đa Kao",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Bến Nghé",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Nguyễn Thái Bình",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Định",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Định",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Đa Kao",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bến Thành",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bến Thành",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Nguyễn Thái Bình",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Phạm Ngũ Lão",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Cầu Ông Lãnh",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Cầu Ông Lãnh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Cầu Ông Lãnh",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Cô Giang",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Nguyễn Cư Trinh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Cầu Kho",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bàn Cờ",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 4",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Xuân Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Võ Thị Sáu",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 4",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Nhiêu Lộc",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Xóm Chiếu",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 18",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 16",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Khánh Hội",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 4",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Vĩnh Hội",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 4",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Chợ Quán",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Đông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Chợ Lớn",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Tây",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Tiên",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Phú",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 16",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Lâm",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Thuận",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Thuận Đông",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Thuận Tây",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Thuận",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Thuận",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phú Thuận",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Mỹ",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Hưng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Kiểng",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Quy",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Phong",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Chánh Hưng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Rạch Ông",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hưng Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Định",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Xóm Củi",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 16",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Đông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 5",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 6",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 7",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã An Phú Tây",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Diên Hồng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 14",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 6",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Vườn Lài",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Hòa Hưng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 15",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Minh Phụng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 16",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Thới",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Hòa Bình",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Thọ",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 15",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Đông Hưng Thuận",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Hưng Thuận",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Đông Hưng Thuận",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Thới Nhất",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Trung Mỹ Tây",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Chánh Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Trung Mỹ Tây",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Thới Hiệp",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hiệp Thành",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Thới Hiệp",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thới An",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thạnh Xuân",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thới An",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Phú Đông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thạnh Lộc",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường An Phú Đông",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Lạc",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Trị Đông B",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường An Lạc",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường An Lạc A",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Tân",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Hưng Hoà B",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Trị Đông A",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Tạo",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Tạo",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Tạo",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Tạo A",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Tân Kiên",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Trị Đông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Hưng Hoà A",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Bình Trị Đông",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Trị Đông A",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Hưng Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Sơn Kỳ",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Bình Hưng Hòa",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Hưng Hoà A",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Gia Định",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 17",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Thạnh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 26",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Lợi Trung",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thạnh Mỹ Tây",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 25",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 19",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 22",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Quới",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 27",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 28",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Hạnh Thông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Nhơn",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 6",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Gò Vấp",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 17",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Hội Đông",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 15",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 16",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thông Tây Hội",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Hội Tây",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Đức Nhuận",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Cầu Kiệu",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Nhuận",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Sơn Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Sơn Nhất",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 6",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bảy Hiền",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Bình",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 13",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 14",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Sơn",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 15",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tây Thạnh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tây Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Sơn Kỳ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Sơn Nhì",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Sơn Nhì",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Sơn Kỳ",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Quý",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Thành",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Thọ Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Quý",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Thành",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Phú Thọ Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Phú",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Thành",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Phú Trung",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hòa Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Thới Hòa",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Thạnh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phú Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hiệp Tân",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Thới Hòa",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Hiệp Bình",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hiệp Bình Phước",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hiệp Bình Chánh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Linh Đông",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thủ Đức",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Linh Chiểu",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Linh Tây",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Linh Đông",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Bình Thọ",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Trường Thọ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tam Bình",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Chiểu",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tam Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tam Phú",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Linh Xuân",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Linh Xuân",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Linh Trung",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Linh Tây",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tăng Nhơn Phú",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Long Thạnh Mỹ",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hiệp Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tăng Nhơn Phú A",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tăng Nhơn Phú B",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Long Bình",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Long Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Long Thạnh Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Long Phước",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Trường Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Long Phước",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Long Trường",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Long Trường",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Hữu",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Cát Lái",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Cát Lái",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thạnh Mỹ Lợi",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Trưng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường An Phú",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Bình Trưng Đông",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Trưng Tây",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phước Long",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phước Long B",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phước Long A",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phước Bình",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Khánh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thảo Điền",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường An Phú",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường An Khánh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường An Lợi Đông",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thủ Thiêm",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Đông Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình An",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Thắng",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Đông Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Dĩ An",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Dĩ An",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Đông Hiệp",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường An Bình",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Đông Hiệp",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thái Hòa",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Đông Hiệp",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường An Phú",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Chuẩn",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường An Phú",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Hòa",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Vĩnh Phú",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Lái Thiêu",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Lái Thiêu",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Bình Nhâm",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Vĩnh Phú",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thuận An",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường An Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hưng Định",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Sơn",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thuận Giao",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Bình Chuẩn",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Thuận Giao",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thủ Dầu Một",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hiệp Thành",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Phú Cường",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Thọ",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Chánh Nghĩa",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Chánh Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Lợi",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hiệp Thành",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Phú Lợi",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Chánh Hiệp",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Định Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hiệp An",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tương Bình Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Chánh Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Dương",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hoà Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Mỹ",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Tân",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phú Chánh",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Hòa Lợi",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hòa Lợi",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Định",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú An",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân An",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hiệp An",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Phú An",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tây Nam",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Xã An Lập",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Thanh Tuyền",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường An Tây",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Long Nguyên",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Xã Long Nguyên",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Mỹ Phước",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường An Điền",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bến Cát",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Xã Tân Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Lai Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Mỹ Phước",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Chánh Phú Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Xã Hưng Hòa",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Chánh Phú Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Vĩnh Tân",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Vĩnh Tân",
+            "relationship": "full"
+          },
+          {
+            "name": "Thị trấn Tân Bình",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bình Cơ",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Hội Nghĩa",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bình Mỹ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Uyên",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Uyên Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bạch Đằng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Lập",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Mỹ",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Hiệp",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Khánh Bình",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Khánh",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Phước Khánh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Vĩnh Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thạnh Phước",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Thạnh Hội",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thái Hòa",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Phường Vũng Tàu",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 1",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thắng Tam",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 2",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 3",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 4",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 5",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Thắng Nhì",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tam Thắng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 7",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Nguyễn An Ninh",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 8",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 9",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Rạch Dừa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thắng Nhất",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Rạch Dừa",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 10",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phước Thắng",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường 11",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường 12",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Long Hương",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Long Hương",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Kim Dinh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Hưng",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Bà Rịa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phước Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phước Nguyên",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Long Toàn",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Phước Trung",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tam Long",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Long Tâm",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Long Phước",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Hoà Long",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Hải",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Tân Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Hải",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Phước",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phước Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Tân Phước",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Phú Mỹ",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Phú Mỹ",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Mỹ Xuân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Tân Thành",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Xã Sông Xoài",
+            "relationship": "full"
+          },
+          {
+            "name": "Phường Hắc Dịch",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Vĩnh Lộc",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phạm Văn Hai",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Vĩnh Lộc A",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Tân Vĩnh Lộc",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Phường Tân Tạo",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Phạm Văn Hai",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Vĩnh Lộc B",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Lợi",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Bình Lợi",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Lê Minh Xuân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Tân Nhựt",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Phường 16",
+            "relationship": "partial"
+          },
+          {
+            "name": "Phường Tân Tạo A",
+            "relationship": "partial"
+          },
+          {
+            "name": "Thị trấn Tân Túc",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Nhựt",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Kiên",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Chánh",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã An Phú Tây",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Tân Quý Tây",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bình Chánh",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hưng Long",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Hưng Long",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Đa Phước",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Quy Đức",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Hưng",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Phường 7",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Bình Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phong Phú",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Khánh",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Bình Khánh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tam Thôn Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Thới Đông",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã An Thới Đông",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã An Thới Đông",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Lý Nhơn",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Cần Giờ",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Cần Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Long Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Củ Chi",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phước Vĩnh An",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Phú Trung",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Thông Hội",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Tân An Hội",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Củ Chi",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân An Hội",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Thái Mỹ",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Trung Lập Thượng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Thái Mỹ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã An Nhơn Tây",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phú Mỹ Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Nhơn Tây",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Nhuận Đức",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Nhuận Đức",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phạm Văn Cội",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Trung Lập Hạ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Phú Hòa Đông",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phú Hòa Đông",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Thạnh Tây",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Thạnh Đông",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Mỹ",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Trung An",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Hòa Phú",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bình Mỹ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Đông Thạnh",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Nhị Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Đông Thạnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Thới Tam Thôn",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hóc Môn",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Hóc Môn",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Hiệp",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Xuân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Xuân Thới Sơn",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Tân Thới Nhì",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Xuân Thới Sơn",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Xuân Thới Đông",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bà Điểm",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Trung Chánh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Xuân Thới Thượng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bà Điểm",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Nhà Bè",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Nhà Bè",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Kiển",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Lộc",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phú Xuân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hiệp Phước",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Nhơn Đức",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Long Thới",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Hiệp Phước",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Thường Tân",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Hiếu Liêm",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Lạc An",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Mỹ",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Thường Tân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bắc Tân Uyên",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Tân Định",
+            "relationship": "full"
+          },
+          {
+            "name": "Thị trấn Tân Thành",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Đất Cuốc",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Phú Giáo",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Phước Vĩnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tam Lập",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Phước Hòa",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Tam Lập",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Vĩnh Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Hoà",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Phước Thành",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phước Sang",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Thái",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Hiệp",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã An Long",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã An Linh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã An Long",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tân Long",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Trừ Văn Thố",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Trừ Văn Thố",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Cây Trường II",
+            "relationship": "full"
+          },
+          {
+            "name": "Thị trấn Lai Uyên",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bàu Bàng",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Lai Uyên",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Long Hòa",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Minh Thạnh",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Minh Tân",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Long Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Long Tân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Thanh An",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Định Hiệp",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã An Lập",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Thanh An",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Thanh Tuyền",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Dầu Tiếng",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Dầu Tiếng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Định An",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Định Thành",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Định Hiệp",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Minh Thạnh",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Minh Hoà",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Minh Thạnh",
+            "relationship": "partial"
+          },
+          {
+            "name": "Xã Minh Tân",
+            "relationship": "partial"
+          }
+        ]
+      },
+      {
+        "name": "Xã Châu Pha",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Châu Pha",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tóc Tiên",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Long Hải",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Long Hải",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Tỉnh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Hưng",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Long Điền",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Long Điền",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Tam An",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Phước Hải",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Phước Hội",
+            "relationship": "full"
+          },
+          {
+            "name": "Thị trấn Phước Hải",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Đất Đỏ",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Đất Đỏ",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Long Thọ",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Long Tân",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Láng Dài",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Nghĩa Thành",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Đá Bạc",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Nghĩa Thành",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Ngãi Giao",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Ngãi Giao",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bình Ba",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Suối Nghệ",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Kim Long",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Bàu Chinh",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Láng Lớn",
+            "relationship": "full"
+          },
+          {
+            "name": "Thị trấn Kim Long",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Châu Đức",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Xà Bang",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Cù Bị",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Giã",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Bình Giã",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bình Trung",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Quảng Thành",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Xuân Sơn",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Xuân Sơn",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Sơn Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Suối Rao",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hồ Tràm",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Thị trấn Phước Bửu",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Thuận",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Phước Tân",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Xuyên Mộc",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Xuyên Mộc",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bông Trang",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bưng Riềng",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hòa Hội",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Hòa Bình",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Hòa Hưng",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Hòa Hội",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bàu Lâm",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Tân Lâm",
+            "relationship": "full"
+          },
+          {
+            "name": "Xã Bàu Lâm",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Đặc khu Côn Đảo",
+        "type": "special_zone",
+        "former_units": [
+          {
+            "name": "Huyện Côn Đảo",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Phường Thới Hòa",
+        "type": "ward",
+        "former_units": [
+          {
+            "name": "Phường Thới Hòa",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Long Sơn",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Long Sơn",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Hòa Hiệp",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Hòa Hiệp",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Bình Châu",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Bình Châu",
+            "relationship": "full"
+          }
+        ]
+      },
+      {
+        "name": "Xã Thạnh An",
+        "type": "commune",
+        "former_units": [
+          {
+            "name": "Xã Thạnh An",
+            "relationship": "full"
+          }
+        ]
+      }
+    ],
+    "historical_districts": [
+      {
+        "name": "Quận 1",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 2",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 3",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 4",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 5",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 6",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 7",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 8",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 9",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 10",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 11",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận 12",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Bình Tân",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Bình Thạnh",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Gò Vấp",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Phú Nhuận",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Tân Bình",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Quận Tân Phú",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Huyện Bình Chánh",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Huyện Cần Giờ",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Huyện Củ Chi",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Huyện Hóc Môn",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Huyện Nhà Bè",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Thành phố Thủ Đức",
+        "region": "Thành phố Hồ Chí Minh (cũ)"
+      },
+      {
+        "name": "Thành phố Thủ Dầu Một",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Thành phố Thuận An",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Thành phố Dĩ An",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Thành phố Tân Uyên",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Thành phố Bến Cát",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Huyện Bàu Bàng",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Huyện Bắc Tân Uyên",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Huyện Dầu Tiếng",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Huyện Phú Giáo",
+        "region": "Tỉnh Bình Dương (cũ)"
+      },
+      {
+        "name": "Thành phố Vũng Tàu",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Thành phố Bà Rịa",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Thị xã Phú Mỹ",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Châu Đức",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Côn Đảo",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Xuyên Mộc",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Long Điền",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Đất Đỏ",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      },
+      {
+        "name": "Huyện Long Đất",
+        "region": "Tỉnh Bà Rịa - Vũng Tàu (cũ)"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const bundledAddressKnowledge = require('../data/address-knowledge.json');
 
 global.window = globalThis;
 require('../js/address-fix.js');
@@ -19,6 +20,21 @@ function makeLines(texts) {
 }
 
 test('cleans OCR icon noise while retaining order, fares, and visible truncation', async () => {
+  window.BeeOcr.setAddressKnowledge({
+    version: 1,
+    entries: [
+      {
+        match: 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...',
+        completed: 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn',
+        reason: 'Ngữ cảnh tên cơ sở; cần xác minh.'
+      },
+      {
+        match: 'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn...',
+        completed: 'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, TP. Hồ Chí Minh',
+        reason: 'Ngữ cảnh hành chính; cần xác minh.'
+      }
+    ]
+  });
   const lines = makeLines([
     '17:30, 28/11 58.000đ',
     'beBike',
@@ -52,9 +68,18 @@ test('cleans OCR icon noise while retaining order, fares, and visible truncation
   assert.deepEqual(orders.map(order => order.serviceType), ['beBike', 'beBike', 'beBike']);
   assert.deepEqual(orders.map(order => order.address), [
     'Nhà Xe Tân Lập Thành, 84 Hùng Vương, Phường 9, Quận 5, TP. Hồ Chí Minh',
-    'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...',
-    'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn...'
+    'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn',
+    'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, TP. Hồ Chí Minh'
   ]);
+  assert.equal(orders[1].address_inference.source, 'local_json_knowledge');
+  assert.equal(orders[1].address_inference.original.endsWith('L...'), true);
+  assert.equal(orders[1].validation.address_inferred, true);
+  assert.equal(orders[2].address_inference.source, 'local_json_knowledge');
+  assert.equal(orders[2].address_inference.original.endsWith('Thàn...'), true);
+  assert.equal(orders[2].validation.address_inferred, true);
+  const inferredTrip = window.BeeOcr.toStructuredTrip(orders[1]);
+  assert.equal(inferredTrip.address_inference.completed, orders[1].address);
+  assert.equal(inferredTrip.validation.address_inferred, true);
   assert.deepEqual(orders.map(order => order.dropoff), [
     'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông...',
     'Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành Phố Hồ...',
@@ -80,6 +105,162 @@ test('cleans OCR icon noise while retaining order, fares, and visible truncation
   ]);
   assert.equal(exportedTrip.dropoff.name, 'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2');
   assert.equal(exportedTrip.validation.date_verified, true);
+});
+
+test('rejects incomplete and duplicate address-knowledge entries', () => {
+  assert.throws(
+    () => window.BeeOcr.setAddressKnowledge({
+      version: 1,
+      entries: [{
+        match: 'Địa chỉ đầy đủ không bị cắt',
+        completed: 'Một địa chỉ khác',
+        reason: 'Thiếu dấu cắt.'
+      }]
+    }),
+    /match phải bị cắt/
+  );
+  assert.equal(window.BeeOcr.setAddressKnowledge({
+    version: 1,
+    entries: [{
+      match: 'Địa chỉ thử nghiệm...',
+      completed: 'Địa chỉ thử nghiệm hoàn chỉnh',
+      reason: 'Dữ liệu đối chiếu.'
+    }]
+  }), 1);
+  assert.throws(
+    () => window.BeeOcr.setAddressKnowledge({
+      version: 1,
+      entries: [
+        { match: 'Địa chỉ thử nghiệm...', completed: 'Một địa chỉ', reason: 'Lý do 1.' },
+        { match: 'Địa chỉ thử nghiệm...', completed: 'Địa chỉ khác', reason: 'Lý do 2.' }
+      ]
+    }),
+    /match bị trùng/
+  );
+});
+
+test('merges saved address rules without hiding bundled address completions', async () => {
+  const bundledEntries = [
+    {
+      match: 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...',
+      completed: 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn',
+      reason: 'Địa chỉ đối chiếu trong repo.'
+    },
+    {
+      match: 'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn...',
+      completed: 'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, TP. Hồ Chí Minh',
+      reason: 'Địa chỉ đối chiếu trong repo.'
+    }
+  ];
+  window.BeeOcr.setAddressKnowledge({ version: 1, entries: bundledEntries });
+  assert.equal(window.BeeOcr.mergeAddressKnowledge({
+    version: 1,
+    entries: [
+      {
+        match: 'Địa chỉ cá nhân bị cắt...',
+        completed: 'Địa chỉ cá nhân đã xác minh',
+        reason: 'Dữ liệu đã lưu ở trình duyệt.'
+      },
+      {
+        match: bundledEntries[0].match,
+        completed: 'Kết quả cũ từ localStorage',
+        reason: 'Dữ liệu cũ.'
+      }
+    ]
+  }, { preferExisting: true }), 3);
+
+  const lines = makeLines([
+    '17:30, 28/11 58.000đ',
+    'beBike',
+    bundledEntries[0].match,
+    'ọ 12 Nguyễn Văn Bảo, TP. Hồ Chí Minh',
+    '17:55, 28/11 56.000đ',
+    'beBike',
+    bundledEntries[1].match,
+    'ọ 14 Nguyễn Văn Bảo, TP. Hồ Chí Minh'
+  ]);
+  const orders = await window.BeeOcr.extractOrders(
+    { lines },
+    { height: (lines.length + 2) * 100 },
+    null
+  );
+
+  assert.deepEqual(orders.map(order => order.address), bundledEntries.map(entry => entry.completed));
+  assert.deepEqual(orders.map(order => order.address_inference.source), [
+    'local_json_knowledge',
+    'local_json_knowledge'
+  ]);
+});
+
+test('completes the bundled address aliases at different truncation points', async () => {
+  window.BeeOcr.setAddressKnowledge(bundledAddressKnowledge);
+  const first = bundledAddressKnowledge.entries[0];
+  const second = bundledAddressKnowledge.entries[1];
+  const lines = makeLines([
+    '17:30, 28/11 58.000đ',
+    'beBike',
+    first.aliases[1],
+    'ọ 12 Nguyễn Văn Bảo, TP. Hồ Chí Minh',
+    '17:55, 28/11 56.000đ',
+    'beBike',
+    second.aliases[0],
+    'ọ 14 Nguyễn Văn Bảo, TP. Hồ Chí Minh'
+  ]);
+  const orders = await window.BeeOcr.extractOrders(
+    { lines },
+    { height: (lines.length + 2) * 100 },
+    null
+  );
+
+  assert.deepEqual(orders.map(order => order.address), [
+    first.completed,
+    second.completed
+  ]);
+  assert.ok(orders.every(order => order.validation.address_inferred));
+});
+
+test('provides current and former HCMC administrative names as review-only AI context', () => {
+  const catalog = bundledAddressKnowledge.administrative_catalog;
+  assert.equal(catalog.current_units.length, 168);
+  assert.equal(catalog.current_units.filter(unit => unit.type === 'ward').length, 113);
+  assert.equal(catalog.current_units.filter(unit => unit.type === 'commune').length, 54);
+  assert.equal(catalog.current_units.filter(unit => unit.type === 'special_zone').length, 1);
+  assert.equal(
+    catalog.current_units.reduce((total, unit) => total + unit.former_units.length, 0),
+    493
+  );
+  assert.equal(catalog.historical_districts.length, 42);
+  window.BeeOcr.setAddressKnowledge(bundledAddressKnowledge);
+
+  const currentNameCandidates = window.BeeOcr.getAdministrativeUnitCandidates(
+    'Phường Cầu >? Ông Lãnh, TP. Hồ Chí Minh'
+  );
+  assert.ok(currentNameCandidates.some(candidate => candidate.includes('Phường Cầu Ông Lãnh')));
+
+  const formerNameCandidates = window.BeeOcr.getAdministrativeUnitCandidates(
+    'Phường Bến Nghé, Quận 1'
+  );
+  assert.ok(formerNameCandidates.some(candidate =>
+    candidate.includes('Phường Sài Gòn') && candidate.includes('Phường Bến Nghé')
+  ));
+  assert.ok(window.BeeOcr.getAdministrativeUnitCandidates('Q.1').some(
+    candidate => candidate.includes('Quận 1')
+  ));
+  window.BeeOcr.mergeAddressKnowledge({
+    version: 1,
+    entries: [{
+      match: 'Địa chỉ cũ bị cắt...',
+      completed: 'Địa chỉ cũ hoàn chỉnh',
+      reason: 'Dữ liệu đã lưu ở trình duyệt.'
+    }]
+  }, { preferExisting: true });
+  assert.ok(window.BeeOcr.getAdministrativeUnitCandidates('Phường Bến Nghé, Quận 1').some(
+    candidate => candidate.includes('Phường Sài Gòn')
+  ));
+  assert.deepEqual(
+    window.BeeOcr.getAdministrativeUnitCandidates('Đường thử nghiệm không có đơn vị hành chính'),
+    []
+  );
 });
 
 test('repairs split ward names and OCR-corrupted house numbers', async () => {
@@ -171,8 +352,36 @@ test('exports a visible but bottom-clipped trip with missing addresses flagged',
     price_verified: false,
     date_verified: true,
     address_truncated: true,
-    card_truncated: true
+    card_truncated: true,
+    address_inferred: false,
+    address_ocr_review: false
   });
+});
+
+test('preserves browser-model evidence and flags changed address lines for review', async () => {
+  const lines = makeLines([
+    '17:30, 28/11 58.000đ',
+    'beBike',
+    'Nhà Xe Tân Lập Thành, 84 Hùng Vương, Phường 9, Quận 5, TP. Hồ Chí Minh',
+    'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo...'
+  ]);
+  lines[2].tesseractText = 'Nhà Xe Tân Lập Thành, 84 Hùng Vương, P.9, Q.5';
+  lines[2].browserOcrText = lines[2].text;
+  lines[2].browserOcrMeanTokenProbability = 0.96;
+  lines[2].browserOcrSuggested = true;
+
+  const orders = await window.BeeOcr.extractOrders(
+    { lines },
+    { height: (lines.length + 2) * 100 },
+    null
+  );
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].validation.address_ocr_review, true);
+  assert.equal(orders[0].ocr_lines[2].text, lines[2].text);
+  assert.equal(orders[0].ocr_lines[2].tesseract_text, lines[2].tesseractText);
+  assert.equal(orders[0].ocr_lines[2].browser_ocr_text, lines[2].browserOcrText);
+  assert.equal(orders[0].ocr_lines[2].browser_ocr_mean_token_probability, 0.96);
+  assert.equal(orders[0].ocr_lines[2].browser_ocr_suggested, true);
 });
 
 test('uses local vision output to repair OCR fields and flags disagreements for review', () => {
