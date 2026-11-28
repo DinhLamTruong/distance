@@ -19,7 +19,12 @@
       <div class="row">
         <input id="imageInput" type="file" accept="image/*">
         <button id="ocrBtn" disabled>🔍 Đọc địa chỉ</button>
+        <button id="exportJsonBtn" class="secondary" disabled>Xuất JSON OCR</button>
       </div>
+      <label class="muted" style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
+        <input id="localAiEnabled" type="checkbox" checked style="width: auto;">
+        Tăng cường bằng AI cục bộ (Ollama, không gửi ảnh ra ngoài)
+      </label>
       <img id="preview" class="preview" hidden alt="Ảnh xem trước">
       
       <div id="ocrStatus" class="status">Chưa chọn ảnh.</div>
@@ -81,8 +86,8 @@
 
   <!-- Scripts tách rời theo module rõ ràng -->
   <script src="js/address-fix.js"></script>
-  <script src="js/ocr.js?v=20261128.1717"></script>
+  <script src="js/ocr.js?v=20261128.2002"></script>
   <script src="js/geocode.js"></script>
-  <script src="js/app.js?v=20261128.1716"></script>
+  <script src="js/app.js?v=20261128.2002"></script>
 </body>
 </html>

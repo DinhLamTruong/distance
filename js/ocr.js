@@ -5,6 +5,8 @@
   'use strict';
 
   let cachedWorkerPromise = null;
+  const LOCAL_AI_MODEL = 'qwen2.5vl:3b';
+  const LOCAL_AI_URL = 'http://127.0.0.1:11434/api/chat';
 
   /**
    * Tải thư viện Tesseract.js (ưu tiên local libs, fallback sang CDN)
@@ -208,7 +210,7 @@
 
   function cleanOcrAddressFragment(text) {
     let line = normalizeLine(text);
-    const isTruncated = /(?:\.{2,}|…)\s*$/.test(line);
+    const truncationMarker = line.match(/(?:\.{2,}|…)\s*$/)?.[0].trim() || '';
     line = line
       .replace(/(?:\.{2,}|…)\s*$/, '')
       .replace(/^o\s+(?=cổng\s+chính\b)/iu, '')
@@ -226,7 +228,7 @@
       .replace(/\b36[óòọôơ](?:[óòọôơ6])?(?=\s+phan\s+văn\s+trị(?:\s|[,.;]|$))/iu, '366')
       .replace(/^[^\p{L}\p{N}]{0,3}(?:[\p{L}\p{N}]{1,3}[\p{P}\p{S}]*)?\s+(?=(?:thành\s+phố|tp\.?|hồ\s+chí\s+minh|ho\s+chi\s+minh)(?:\s|$|[,.;]))/iu, '')
       .trim();
-    return isTruncated && line ? `${line}…` : line;
+    return truncationMarker && line ? `${line}${truncationMarker}` : line;
   }
 
   function fixKnownOcrAddressArtifacts(address) {
@@ -268,12 +270,12 @@
    * - HOẶC có giờ kèm giá tiền / beBike
    * - KHÔNG phải là đồng hồ thanh trạng thái ở mép trên cùng của điện thoại
    */
-  function isOrderHeader(line, nextLines, imgHeight) {
+  function isOrderHeader(line, nextLines, imgHeight, isCardCrop = false) {
     const text = normalizeLine(line.text || '');
     if (!text) return false;
 
     // Loại bỏ đồng hồ thanh trạng thái hệ thống (y nằm trong 7% trên cùng của ảnh)
-    if (line.bbox && imgHeight && (line.bbox.y0 / imgHeight) < 0.08) {
+    if (!isCardCrop && line.bbox && imgHeight && (line.bbox.y0 / imgHeight) < 0.08) {
       return false;
     }
 
@@ -296,13 +298,421 @@
   /**
    * Trích xuất danh sách đơn hàng (địa chỉ điểm đón, điểm đến và giá cước) từ dữ liệu OCR
    */
-  async function extractOrders(ocrData, preparedCanvas, worker) {
+  function splitLocation(address) {
+    const text = String(address || '').trim();
+    const firstComma = text.indexOf(',');
+    if (firstComma < 0) return { name: null, address: text };
+
+    const firstPart = text.slice(0, firstComma).trim();
+    const startsWithAddress = /^(?:\d+[A-Za-z]?(?:[\/.-]\d+[A-Za-z]?)*\s+|hẻm\s+|ngõ\s+|ngách\s+|kiệt\s+)/iu.test(firstPart);
+    if (startsWithAddress) return { name: null, address: text };
+
+    return {
+      name: firstPart || null,
+      address: text.slice(firstComma + 1).trim()
+    };
+  }
+
+  function detectTripCardRegions(canvas) {
+    if (!canvas?.width || !canvas?.height) return [];
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return [];
+
+    let pixels;
+    try {
+      pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    } catch (error) {
+      console.warn('Không thể phân tích pixel để crop card OCR.', error);
+      return [];
+    }
+
+    const { width, height, data } = pixels;
+    const innerX = [Math.floor(width * 0.045), Math.floor(width * 0.955)];
+    const outerX = [Math.floor(width * 0.005), Math.floor(width * 0.995)];
+    const isWhite = (x, y) => {
+      const offset = (y * width + x) * 4;
+      return data[offset] >= 248 && data[offset + 1] >= 248 && data[offset + 2] >= 248;
+    };
+    const inCard = new Uint8Array(height);
+
+    for (let y = Math.floor(height * 0.17); y < height; y++) {
+      inCard[y] = innerX.every(x => isWhite(x, y)) &&
+        outerX.every(x => !isWhite(x, y)) ? 1 : 0;
+    }
+
+    const minCardHeight = Math.max(60, Math.round(height * 0.035));
+    const gapToMerge = Math.max(8, Math.round(height * 0.004));
+    const runs = [];
+    let start = -1;
+
+    for (let y = 0; y <= height; y++) {
+      if (inCard[y] && start < 0) start = y;
+      if ((!inCard[y] || y === height) && start >= 0) {
+        if (y - start >= minCardHeight) runs.push({ y0: start, y1: y });
+        start = -1;
+      }
+    }
+
+    const merged = [];
+    for (const run of runs) {
+      const previous = merged[merged.length - 1];
+      if (previous && run.y0 - previous.y1 <= gapToMerge) {
+        previous.y1 = run.y1;
+      } else {
+        merged.push({ ...run });
+      }
+    }
+
+    return merged.map(region => ({
+      x0: Math.max(0, Math.floor(width * 0.02)),
+      y0: Math.max(0, region.y0 - 4),
+      x1: Math.min(width, Math.ceil(width * 0.98)),
+      y1: Math.min(height, region.y1 + 4)
+    }));
+  }
+
+  function cropCanvas(source, region) {
+    const canvas = document.createElement('canvas');
+    canvas.width = region.x1 - region.x0;
+    canvas.height = region.y1 - region.y0;
+    const context = canvas.getContext('2d');
+    context.drawImage(
+      source,
+      region.x0,
+      region.y0,
+      canvas.width,
+      canvas.height,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+    return canvas;
+  }
+
+  function parseLocalAiTrip(content) {
+    let trip;
+    try {
+      trip = JSON.parse(content);
+    } catch (error) {
+      throw new Error('AI cục bộ trả về JSON không hợp lệ.');
+    }
+    if (!trip || typeof trip !== 'object' || Array.isArray(trip)) {
+      throw new Error('AI cục bộ trả về dữ liệu chuyến không hợp lệ.');
+    }
+    return trip;
+  }
+
+  async function recognizeLocalAiTrip(canvas, ocrText) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 120000);
+    let response;
+    try {
+      response = await fetch(LOCAL_AI_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: LOCAL_AI_MODEL,
+          stream: false,
+          format: 'json',
+          options: { temperature: 0, num_ctx: 2048, num_predict: 200 },
+          messages: [{
+            role: 'user',
+            content: [
+              'Đọc đúng một card chuyến từ ảnh. Chỉ ghi nội dung nhìn thấy; không tự tìm, suy đoán hay chuẩn hóa địa chỉ. Giữ nguyên dấu tiếng Việt, tên địa điểm, số nhà, giá, và dấu ... nếu bị cắt. Phân biệt điểm đón/lấy hàng với điểm đến theo nhãn/icon trong ảnh. Văn bản OCR tham khảo (có thể sai):',
+              ocrText || '(không có)',
+              'Trả về JSON với đúng các khóa: time (HH:mm hoặc null), date (dd/mm hoặc null), service (tên loại dịch vụ hoặc null), price_min (số VND hoặc null), price_max (số VND hoặc null), pickup (chuỗi hoặc null), dropoff (chuỗi hoặc null), uncertain_fields (mảng tên trường còn không chắc). Không thêm nội dung ngoài JSON.'
+            ].join('\n'),
+            images: [canvas.toDataURL('image/jpeg', 0.9).split(',')[1]]
+          }]
+        })
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('AI cục bộ vượt quá thời gian chờ 120 giây.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!response.ok) {
+      const responseBody = await response.text();
+      let detail = responseBody;
+      try {
+        detail = JSON.parse(responseBody).error || responseBody;
+      } catch (error) {
+        detail = responseBody;
+      }
+      throw new Error(`Ollama trả về HTTP ${response.status}${detail ? `: ${detail}` : '.'}`);
+    }
+    const payload = await response.json();
+    const content = payload.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+      throw new Error('Ollama không trả về nội dung nhận diện.');
+    }
+    return parseLocalAiTrip(content);
+  }
+
+  function normalizedAiTrip(trip) {
+    const time = typeof trip.time === 'string' && /^\d{1,2}:\d{2}$/.test(trip.time.trim())
+      ? trip.time.trim()
+      : null;
+    const date = typeof trip.date === 'string' && /^\d{1,2}\/\d{1,2}$/.test(trip.date.trim())
+      ? trip.date.trim()
+      : null;
+    const serviceType = typeof trip.service === 'string' ? getServiceType(trip.service) : null;
+    const toFare = value => Number.isInteger(value) && value >= 1000 && value <= 10000000
+      ? value
+      : null;
+    const firstFare = toFare(trip.price_min);
+    const secondFare = toFare(trip.price_max);
+    const priceMin = firstFare == null ? secondFare
+      : secondFare == null ? firstFare
+        : Math.min(firstFare, secondFare);
+    const priceMax = firstFare == null ? secondFare
+      : secondFare == null ? firstFare
+        : Math.max(firstFare, secondFare);
+    const pickup = typeof trip.pickup === 'string' ? trip.pickup.trim() : '';
+    const dropoff = typeof trip.dropoff === 'string' ? trip.dropoff.trim() : '';
+    const uncertainFields = Array.isArray(trip.uncertain_fields)
+      ? trip.uncertain_fields.filter(value => typeof value === 'string')
+      : [];
+    return {
+      time,
+      date,
+      serviceType,
+      priceMin,
+      priceMax,
+      pickup,
+      dropoff,
+      uncertainFields
+    };
+  }
+
+  function cleanAiAddress(address) {
+    const truncation = address.match(/(?:\.{2,}|…)\s*$/u)?.[0].trim() || '';
+    const fixer = window.AddressFixer || { cleanAndFixAddress: value => value };
+    let cleaned = fixer.cleanAndFixAddress(address);
+    if (truncation && cleaned && !/(?:\.{2,}|…)\s*$/u.test(cleaned)) {
+      cleaned += truncation;
+    }
+    return cleaned;
+  }
+
+  function mergeLocalAiTrip(order, rawAiTrip) {
+    const aiTrip = normalizedAiTrip(rawAiTrip);
+    const original = {
+      time: order.time,
+      date: order.date,
+      service: order.serviceType,
+      price_min: order.price?.min ?? null,
+      price_max: order.price?.max ?? null,
+      pickup: order.address || '',
+      dropoff: order.dropoff || ''
+    };
+    const changes = {};
+    const apply = (field, aiValue, currentValue, update) => {
+      if (aiValue == null || aiValue === '') return;
+      if (String(aiValue) !== String(currentValue ?? '')) {
+        changes[field] = { ocr: currentValue ?? null, ai: aiValue };
+        update(aiValue);
+      }
+    };
+
+    apply('time', aiTrip.time, order.time, value => { order.time = value; });
+    apply('date', aiTrip.date, order.date, value => { order.date = value; });
+    apply('service', aiTrip.serviceType, order.serviceType, value => {
+      order.serviceType = value;
+      order.service = value;
+    });
+    if (aiTrip.priceMin != null && aiTrip.priceMax != null) {
+      apply('price', `${aiTrip.priceMin}-${aiTrip.priceMax}`,
+        `${order.price?.min ?? ''}-${order.price?.max ?? ''}`, () => {
+          order.price = { min: aiTrip.priceMin, max: aiTrip.priceMax, currency: 'VND' };
+          order.fareMin = aiTrip.priceMin === aiTrip.priceMax ? null : aiTrip.priceMin;
+          order.fareMax = aiTrip.priceMin === aiTrip.priceMax ? null : aiTrip.priceMax;
+          order.fare = aiTrip.priceMax;
+        });
+    }
+    if (aiTrip.pickup) {
+      const fixedPickup = cleanAiAddress(aiTrip.pickup);
+      apply('pickup', fixedPickup, order.address, value => {
+        order.address = value;
+        order.pickup = { ...splitLocation(value), truncated: /(?:\.{2,}|…)\s*$/u.test(value) };
+      });
+    }
+    if (aiTrip.dropoff) {
+      const fixedDropoff = cleanAiAddress(aiTrip.dropoff);
+      apply('dropoff', fixedDropoff, order.dropoff, value => {
+        order.dropoff = value;
+        order.dropoffLocation = { ...splitLocation(value), truncated: /(?:\.{2,}|…)\s*$/u.test(value) };
+      });
+    }
+
+    order.ai = {
+      model: LOCAL_AI_MODEL,
+      status: 'applied',
+      changes,
+      original,
+      uncertain_fields: aiTrip.uncertainFields,
+      review_required: Object.keys(changes).length > 0 || aiTrip.uncertainFields.length > 0
+    };
+    if (order.validation) {
+      if (changes.date) order.validation.date_verified = false;
+      if (changes.price) order.validation.price_verified = false;
+      order.validation.ai_review_required = order.ai.review_required;
+      order.validation.address_truncated =
+        /(?:\.{2,}|…)\s*$/u.test(order.address || '') ||
+        /(?:\.{2,}|…)\s*$/u.test(order.dropoff || '') ||
+        (!!order.validation.card_truncated && (!order.address || !order.dropoff));
+    }
+    return order;
+  }
+
+  function createAiTrip(rawAiTrip, options) {
+    const aiTrip = normalizedAiTrip(rawAiTrip);
+    const fareMin = aiTrip.priceMin;
+    const fareMax = aiTrip.priceMax;
+    if (!aiTrip.time || !aiTrip.serviceType || fareMin == null || fareMax == null) return null;
+
+    const address = aiTrip.pickup ? cleanAiAddress(aiTrip.pickup) : '';
+    const dropoff = aiTrip.dropoff ? cleanAiAddress(aiTrip.dropoff) : '';
+    const pickup = splitLocation(address);
+    const dropoffLocation = splitLocation(dropoff);
+    return {
+      address,
+      dropoff: dropoff || null,
+      serviceType: aiTrip.serviceType,
+      fare: fareMax,
+      fareMin: fareMin === fareMax ? null : fareMin,
+      fareMax: fareMin === fareMax ? null : fareMax,
+      time: aiTrip.time,
+      date: aiTrip.date,
+      service: aiTrip.serviceType,
+      price: { min: fareMin, max: fareMax, currency: 'VND' },
+      pickup: { ...pickup, truncated: /(?:\.{2,}|…)\s*$/u.test(address) },
+      dropoffLocation: dropoff ? {
+        ...dropoffLocation,
+        truncated: /(?:\.{2,}|…)\s*$/u.test(dropoff)
+      } : null,
+      source_image: options.sourceImage || '',
+      card_index: options.cardIndex || null,
+      card_bbox: options.cardRegion || null,
+      image_width: options.imageWidth || null,
+      image_height: options.imageHeight || null,
+      ocr_lines: [],
+      ai: {
+        model: LOCAL_AI_MODEL,
+        status: 'created',
+        changes: {},
+        original: null,
+        uncertain_fields: aiTrip.uncertainFields,
+        review_required: true
+      },
+      validation: {
+        price_verified: false,
+        date_verified: !!aiTrip.date,
+        address_truncated: !address || /(?:\.{2,}|…)\s*$/u.test(address) || !dropoff,
+        card_truncated: !!options.cardTruncated,
+        ai_review_required: true
+      }
+    };
+  }
+
+  async function recognizeTripCards(canvas, worker, sourceImage = '', options = {}) {
+    const regions = detectTripCardRegions(canvas);
+    const aiErrors = [];
+    let aiFailure = null;
+    const recognizeAi = async (cardCanvas, text, orders, aiOptions) => {
+      if (!options.useLocalAi) return orders;
+      options.onAiStatus?.(`Đang nhận diện bằng AI cục bộ cho card ${aiOptions.cardIndex || 1}...`);
+      if (aiFailure) {
+        aiErrors.push({ cardIndex: aiOptions.cardIndex || null, message: aiFailure });
+        return orders;
+      }
+      try {
+        const aiTrip = await recognizeLocalAiTrip(cardCanvas, text);
+        if (orders.length) {
+          return orders.map(order => mergeLocalAiTrip(order, aiTrip));
+        }
+        const recoveredTrip = createAiTrip(aiTrip, aiOptions);
+        return recoveredTrip ? [recoveredTrip] : orders;
+      } catch (error) {
+        aiFailure = error.message || String(error);
+        aiErrors.push({ cardIndex: aiOptions.cardIndex || null, message: aiFailure });
+        return orders;
+      }
+    };
+
+    if (!regions.length) {
+      const { data } = await worker.recognize(canvas);
+      let orders = await extractOrders(data, canvas, worker, {
+        sourceImage,
+        cardTruncated: false,
+        imageWidth: canvas.width,
+        imageHeight: canvas.height
+      });
+      orders = await recognizeAi(canvas, data.text || '', orders, {
+        sourceImage,
+        imageWidth: canvas.width,
+        imageHeight: canvas.height
+      });
+      return {
+        orders,
+        rawText: data.text || '',
+        cardCount: 0,
+        usedCardCrops: false,
+        aiErrors
+      };
+    }
+
+    const orders = [];
+    const rawText = [];
+    for (const [index, region] of regions.entries()) {
+      const cardCanvas = cropCanvas(canvas, region);
+      const { data } = await worker.recognize(cardCanvas);
+      rawText.push(data.text || '');
+      let cardOrders = await extractOrders(data, cardCanvas, worker, {
+        sourceImage,
+        cardIndex: index + 1,
+        cardRegion: region,
+        cardTruncated: region.y1 >= canvas.height - 1,
+        imageWidth: canvas.width,
+        imageHeight: canvas.height,
+        offsetX: region.x0,
+        offsetY: region.y0,
+        isCardCrop: true
+      });
+      cardOrders = await recognizeAi(cardCanvas, data.text || '', cardOrders, {
+        sourceImage,
+        cardIndex: index + 1,
+        cardRegion: region,
+        cardTruncated: region.y1 >= canvas.height - 1,
+        imageWidth: canvas.width,
+        imageHeight: canvas.height
+      });
+      orders.push(...cardOrders);
+    }
+
+    return {
+      orders,
+      rawText: rawText.join('\n\n'),
+      cardCount: regions.length,
+      usedCardCrops: true,
+      aiErrors
+    };
+  }
+
+  async function extractOrders(ocrData, preparedCanvas, worker, options = {}) {
     const canvasH = preparedCanvas?.height || 1000;
     const rawLines = (ocrData.lines || [])
       .map(x => ({
         text: normalizeLine(x.text || ''),
         y: x.bbox?.y0 ?? 0,
-        bbox: x.bbox || null
+        bbox: x.bbox || null,
+        confidence: Number.isFinite(x.confidence) ? x.confidence : null
       }))
       .filter(x => x.text)
       .sort((a, b) => a.y - b.y);
@@ -311,7 +721,7 @@
     const headerIndices = [];
     rawLines.forEach((line, i) => {
       const nextLines = rawLines.slice(i + 1, i + 4);
-      if (isOrderHeader(line, nextLines, canvasH)) {
+      if (isOrderHeader(line, nextLines, canvasH, options.isCardCrop)) {
         headerIndices.push(i);
       }
     });
@@ -334,6 +744,10 @@
       // 1. Lấy giá tiền
       const fare = parseFareText(joined, true);
       const serviceType = groupLines.map(x => getServiceType(x.text)).find(Boolean) || null;
+      const headerText = item.header?.text || '';
+      const time = headerText.match(/\b(\d{1,2}:\d{2})\b/)?.[1] || null;
+      const date = headerText.match(/\b(\d{1,2}\/\d{1,2})\b/)?.[1] || null;
+      if (options.isCardCrop && (!time || !serviceType || fare == null)) continue;
 
       // 2. Lấy các dòng nội dung địa chỉ (loại bỏ dòng giờ, ngày, giá, beBike)
       const contentLines = groupLines
@@ -351,7 +765,7 @@
           return true;
         });
 
-      if (!contentLines.length) continue;
+      if (!contentLines.length && !options.isCardCrop) continue;
 
       // 3. Tách Điểm đón (Pickup) và Điểm đến (Dropoff)
       // Trong app Bee: Điểm đón (chấm xanh) luôn nằm trước, Điểm đến (chấm đỏ) nằm sau
@@ -388,19 +802,85 @@
       );
 
       // Chuẩn hóa chính tả điểm đón (địa chỉ chính để tài xế di chuyển)
-      const cleanedPickup = fixer.cleanAndFixAddress(rawPickup);
-      const cleanedDropoff = fixer.cleanAndFixAddress(rawDropoff);
+      const pickupTruncation = rawPickup.match(/(?:\.{2,}|…)\s*$/u)?.[0].trim() || '';
+      const dropoffTruncation = rawDropoff.match(/(?:\.{2,}|…)\s*$/u)?.[0].trim() || '';
+      let cleanedPickup = fixer.cleanAndFixAddress(rawPickup);
+      let cleanedDropoff = fixer.cleanAndFixAddress(rawDropoff);
+      if (pickupTruncation && cleanedPickup && !/(?:\.{2,}|…)\s*$/u.test(cleanedPickup)) {
+        cleanedPickup += pickupTruncation;
+      }
+      if (dropoffTruncation && cleanedDropoff && !/(?:\.{2,}|…)\s*$/u.test(cleanedDropoff)) {
+        cleanedDropoff += dropoffTruncation;
+      }
 
-      if (cleanedPickup && cleanedPickup.length >= 6) {
-        if (!orders.some(o => o.address.toLowerCase() === cleanedPickup.toLowerCase())) {
+      const hasPickup = cleanedPickup && cleanedPickup.length >= 6;
+      const isVisiblePartialTrip = options.isCardCrop && options.cardTruncated &&
+        !!time && !!serviceType && fare != null && !hasPickup;
+      if (hasPickup || isVisiblePartialTrip) {
+        if (!hasPickup || !orders.some(o => o.address.toLowerCase() === cleanedPickup.toLowerCase())) {
           const fareRange = parseFareRange(joined);
+          const pickup = splitLocation(cleanedPickup);
+          const dropoff = splitLocation(cleanedDropoff);
+          const priceLines = groupLines.filter(line => parseFareText(line.text, true) !== null);
+          const priceConfidence = priceLines.length
+            ? Math.min(...priceLines.map(line => line.confidence ?? 0))
+            : 0;
+          const priceHasAmbiguousDigits = priceLines.some(line =>
+            /[OoQóòọôơIl|]/u.test(line.text.replace(/đồng|vnd|đ/giu, ''))
+          );
+          const addressTruncated = /(?:\.{2,}|…)\s*$/u.test(cleanedPickup) ||
+            /(?:\.{2,}|…)\s*$/u.test(cleanedDropoff) ||
+            (!!options.cardTruncated && (!hasPickup || !cleanedDropoff));
+          const ocrLines = groupLines.map(line => {
+            const isDropoff = /^ọ(?:\s|$)/iu.test(line.text);
+            const fieldType = getServiceType(line.text) ? 'service'
+              : /\b\d{1,2}:\d{2}\b/u.test(line.text) ? 'time'
+                : parseFareText(line.text, true) !== null ? 'price'
+                  : isDropoff ? 'dropoff'
+                    : dropoffParts.length && dropoffParts.some(part => part === cleanOcrAddressFragment(line.text))
+                      ? 'dropoff' : 'pickup';
+            const bbox = line.bbox ? {
+              x0: line.bbox.x0 + (options.offsetX || 0),
+              y0: line.bbox.y0 + (options.offsetY || 0),
+              x1: line.bbox.x1 + (options.offsetX || 0),
+              y1: line.bbox.y1 + (options.offsetY || 0)
+            } : null;
+            return { text: line.text, confidence: line.confidence, bbox, field_type: fieldType };
+          });
+          const priceMin = fareRange?.min ?? fare;
+          const priceMax = fareRange?.max ?? fare;
           orders.push({
-            address: cleanedPickup,
+            address: cleanedPickup || '',
             dropoff: cleanedDropoff || null,
             serviceType,
             fare: fareRange?.max ?? fare,
             fareMin: fareRange?.min ?? null,
-            fareMax: fareRange?.max ?? null
+            fareMax: fareRange?.max ?? null,
+            time,
+            date,
+            service: serviceType,
+            price: {
+              min: priceMin,
+              max: priceMax,
+              currency: 'VND'
+            },
+            pickup: { ...pickup, truncated: !hasPickup || /(?:\.{2,}|…)\s*$/u.test(cleanedPickup) },
+            dropoffLocation: cleanedDropoff ? {
+              ...dropoff,
+              truncated: /(?:\.{2,}|…)\s*$/u.test(cleanedDropoff)
+            } : null,
+            source_image: options.sourceImage || '',
+            card_index: options.cardIndex || null,
+            card_bbox: options.cardRegion || null,
+            image_width: options.imageWidth || preparedCanvas?.width || null,
+            image_height: options.imageHeight || preparedCanvas?.height || null,
+            ocr_lines: ocrLines,
+            validation: {
+              price_verified: !!fare && priceConfidence >= 85 && !priceHasAmbiguousDigits,
+              date_verified: !!date,
+              address_truncated: addressTruncated,
+              card_truncated: !!options.cardTruncated
+            }
           });
         }
       }
@@ -409,11 +889,42 @@
     return orders;
   }
 
+  function toStructuredTrip(order) {
+    const trip = {
+      time: order.time,
+      date: order.date,
+      service: order.service,
+      price: order.price,
+      pickup: {
+        name: order.pickup?.name || null,
+        address: order.pickup?.address || ''
+      },
+      dropoff: order.dropoffLocation ? {
+        name: order.dropoffLocation.name || null,
+        address: order.dropoffLocation.address || ''
+      } : null,
+      source_image: order.source_image,
+      validation: order.validation,
+      card_index: order.card_index,
+      card_bbox: order.card_bbox,
+      image_width: order.image_width,
+      image_height: order.image_height,
+      ocr_lines: order.ocr_lines
+    };
+    if (order.ai) trip.ai = order.ai;
+    return trip;
+  }
+
   window.BeeOcr = {
     loadTesseractLibrary,
     getOcrWorker,
     prepareOcrImage,
+    detectTripCardRegions,
+    recognizeTripCards,
+    parseLocalAiTrip,
+    mergeLocalAiTrip,
     extractOrders,
+    toStructuredTrip,
     parseFareText,
     parseFareRange
   };

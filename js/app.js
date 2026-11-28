@@ -14,6 +14,7 @@
   let orderDropoffs = {};
   let orderTypes = {};
   let results = [];
+  let latestOcrOrders = [];
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({
@@ -196,6 +197,8 @@
   $('imageInput')?.addEventListener('change', e => {
     imageFile = e.target.files[0] || null;
     $('ocrBtn').disabled = !imageFile;
+    latestOcrOrders = [];
+    $('exportJsonBtn').disabled = true;
     if (imageFile) {
       const url = URL.createObjectURL(imageFile);
       $('preview').src = url;
@@ -218,23 +221,33 @@
       setStatus('ocrStatus', 'Đang tối ưu độ phân giải ảnh...', 'loading');
       const preparedCanvas = await window.BeeOcr.prepareOcrImage(imageFile);
 
-      setStatus('ocrStatus', 'Đang quét chữ và số trên ảnh...', 'loading');
+      setStatus('ocrStatus', 'Đang dò và cắt từng card chuyến...', 'loading');
       const startTime = performance.now();
-      const { data } = await worker.recognize(preparedCanvas);
+      const recognition = await window.BeeOcr.recognizeTripCards(
+        preparedCanvas,
+        worker,
+        imageFile.name,
+        {
+          useLocalAi: $('localAiEnabled')?.checked,
+          onAiStatus: msg => setStatus('ocrStatus', msg, 'loading')
+        }
+      );
       const scanDuration = ((performance.now() - startTime) / 1000).toFixed(1);
 
       if ($('ocrRaw')) {
-        $('ocrRaw').textContent = data.text || '(Không nhận diện được chữ nào)';
+        $('ocrRaw').textContent = recognition.rawText || '(Không nhận diện được chữ nào)';
         $('ocrRawWrap').hidden = false;
       }
 
-      setStatus('ocrStatus', 'Đang phân tách thẻ đơn hàng và chuẩn hóa chính tả địa chỉ...', 'loading');
-      const foundOrders = await window.BeeOcr.extractOrders(data, preparedCanvas, worker);
+      const foundOrders = recognition.orders;
+      latestOcrOrders = foundOrders;
+      $('exportJsonBtn').disabled = !foundOrders.length;
 
       if (foundOrders.length) {
         let addedCount = 0;
         let updatedCount = 0;
-        foundOrders.forEach(o => {
+        const completeOrders = foundOrders.filter(order => order.address.trim());
+        completeOrders.forEach(o => {
           const matchingIndices = addresses
             .map((address, index) => ({ address, index }))
             .filter(({ address }) =>
@@ -290,15 +303,33 @@
         const serviceSummary = Object.entries(serviceCounts)
           .map(([type, count]) => `${count} ${type}`)
           .join(', ');
+        const cropSummary = recognition.usedCardCrops
+          ? `Đã OCR riêng ${recognition.cardCount} card; `
+          : 'Không dò được viền card, đã OCR toàn ảnh; ';
+        const aiOrders = foundOrders.filter(order => order.ai);
+        const aiReviewCount = aiOrders.filter(order => order.ai.review_required).length;
+        const aiSummary = $('localAiEnabled')?.checked
+          ? recognition.aiErrors.length
+            ? ` AI cục bộ lỗi ở ${recognition.aiErrors.length} card: ${recognition.aiErrors[0].message} Giữ kết quả Tesseract.`
+            : ` Đã xử lý ${aiOrders.length}/${foundOrders.length} chuyến bằng AI cục bộ; ${aiReviewCount} chuyến có trường AI khác OCR/cần rà soát.`
+          : '';
+        const partialSummary = foundOrders.length > completeOrders.length
+          ? ` Có ${foundOrders.length - completeOrders.length} card bị cắt/thiếu địa chỉ (chỉ có trong JSON).`
+          : '';
         setStatus(
           'ocrStatus',
-          `✅ Quét xong trong ${scanDuration}s! Nhận diện ${foundOrders.length} đơn (${serviceSummary}); thêm ${addedCount} mới, cập nhật ${updatedCount} đã có. Vui lòng rà lại địa chỉ và giá cước trước khi tính khoảng cách.`,
+          `✅ Quét xong trong ${scanDuration}s! ${cropSummary}nhận diện ${foundOrders.length} chuyến (${serviceSummary}); thêm ${addedCount} địa chỉ, cập nhật ${updatedCount}.${aiSummary}${partialSummary} Vui lòng rà lại địa chỉ và giá cước trước khi tính khoảng cách.`,
           'ok'
         );
       } else {
+        latestOcrOrders = [];
+        $('exportJsonBtn').disabled = true;
+        const aiFailure = recognition.aiErrors?.length
+          ? ` AI cục bộ không nhận diện được: ${recognition.aiErrors.map(error => error.message).join(' ')}`
+          : '';
         setStatus(
           'ocrStatus',
-          'OCR đã quét nhưng chưa nhận diện được địa chỉ phù hợp. Vui lòng bấm vào "Xem chữ OCR gốc" để kiểm tra.',
+          `OCR đã quét nhưng chưa nhận diện được địa chỉ phù hợp.${aiFailure} Vui lòng bấm vào "Xem chữ OCR gốc" để kiểm tra.`,
           'err'
         );
       }
@@ -308,6 +339,21 @@
     } finally {
       $('ocrBtn').disabled = !imageFile;
     }
+  });
+
+  $('exportJsonBtn')?.addEventListener('click', () => {
+    if (!latestOcrOrders.length) return;
+    const trips = latestOcrOrders.map(window.BeeOcr.toStructuredTrip);
+    const blob = new Blob([JSON.stringify(trips, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const baseName = imageFile?.name.replace(/\.[^.]+$/, '') || 'ocr-trips';
+    link.href = url;
+    link.download = `${baseName}-trips.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   });
 
   // Nút thêm địa chỉ thủ công

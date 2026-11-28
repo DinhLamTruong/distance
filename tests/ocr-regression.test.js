@@ -43,7 +43,8 @@ test('cleans OCR icon noise while retaining order, fares, and visible truncation
   const orders = await window.BeeOcr.extractOrders(
     { lines },
     { height: (lines.length + 2) * 100 },
-    null
+    null,
+    { sourceImage: 'image_1' }
   );
 
   assert.equal(orders.length, 3);
@@ -51,14 +52,34 @@ test('cleans OCR icon noise while retaining order, fares, and visible truncation
   assert.deepEqual(orders.map(order => order.serviceType), ['beBike', 'beBike', 'beBike']);
   assert.deepEqual(orders.map(order => order.address), [
     'Nhà Xe Tân Lập Thành, 84 Hùng Vương, Phường 9, Quận 5, TP. Hồ Chí Minh',
-    'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L…',
-    'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn…'
+    'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...',
+    'Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thàn...'
   ]);
   assert.deepEqual(orders.map(order => order.dropoff), [
-    'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông…',
-    'Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành Phố Hồ…',
-    '766/16/23/8 Cách Mạng Tháng 8, Phường Tân Sơn Nhất, Thành Phố Hồ Chí…'
+    'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông...',
+    'Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành Phố Hồ...',
+    '766/16/23/8 Cách Mạng Tháng 8, Phường Tân Sơn Nhất, Thành Phố Hồ Chí...'
   ]);
+  assert.equal(orders[0].time, '17:30');
+  assert.equal(orders[0].date, '28/11');
+  assert.equal(orders[0].service, 'beBike');
+  assert.deepEqual(orders[0].price, { min: 58000, max: 58000, currency: 'VND' });
+  assert.deepEqual(orders[0].pickup, {
+    name: 'Nhà Xe Tân Lập Thành',
+    address: '84 Hùng Vương, Phường 9, Quận 5, TP. Hồ Chí Minh',
+    truncated: false
+  });
+  assert.equal(orders[0].dropoffLocation.name, 'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2');
+  assert.equal(orders[0].source_image, 'image_1');
+  assert.equal(orders[0].validation.address_truncated, true);
+  assert.ok(orders[0].ocr_lines.every(line => 'confidence' in line && 'bbox' in line && 'field_type' in line));
+  const exportedTrip = window.BeeOcr.toStructuredTrip(orders[0]);
+  assert.deepEqual(Object.keys(exportedTrip), [
+    'time', 'date', 'service', 'price', 'pickup', 'dropoff', 'source_image',
+    'validation', 'card_index', 'card_bbox', 'image_width', 'image_height', 'ocr_lines'
+  ]);
+  assert.equal(exportedTrip.dropoff.name, 'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2');
+  assert.equal(exportedTrip.validation.date_verified, true);
 });
 
 test('repairs split ward names and OCR-corrupted house numbers', async () => {
@@ -88,6 +109,115 @@ test('repairs split ward names and OCR-corrupted house numbers', async () => {
     '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh, TP. Hồ Chí Minh',
     '6/3 Nguyễn Văn Thủ, Phường Đa Kao, Quận 1, TP. Hồ Chí Minh'
   ]);
+});
+
+test('detects individual card bands from image pixels without an OCR pass', () => {
+  const width = 400;
+  const height = 1000;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const card = (y >= 220 && y < 430) || (y >= 470 && y < 760);
+      const white = card && x >= 10 && x < width - 10;
+      const value = white ? 255 : 243;
+      const index = (y * width + x) * 4;
+      data[index] = value;
+      data[index + 1] = value;
+      data[index + 2] = value;
+      data[index + 3] = 255;
+    }
+  }
+  const canvas = {
+    width,
+    height,
+    getContext: () => ({ getImageData: () => ({ width, height, data }) })
+  };
+
+  assert.deepEqual(window.BeeOcr.detectTripCardRegions(canvas), [
+    { x0: 8, y0: 216, x1: 392, y1: 434 },
+    { x0: 8, y0: 466, x1: 392, y1: 764 }
+  ]);
+});
+
+test('does not turn a non-trip card crop into an order', async () => {
+  const lines = makeLines(['Vv Xã Bình Hưng, Thành Phố Hồ Chí Minh']);
+  const orders = await window.BeeOcr.extractOrders(
+    { lines },
+    { height: (lines.length + 2) * 100 },
+    null,
+    { isCardCrop: true }
+  );
+  assert.deepEqual(orders, []);
+});
+
+test('exports a visible but bottom-clipped trip with missing addresses flagged', async () => {
+  const lines = makeLines([
+    '20:05, 27/11 26.000đ',
+    'beBike'
+  ]);
+  const orders = await window.BeeOcr.extractOrders(
+    { lines },
+    { height: (lines.length + 2) * 100 },
+    null,
+    { isCardCrop: true, cardTruncated: true, sourceImage: 'image_2' }
+  );
+
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].time, '20:05');
+  assert.equal(orders[0].date, '27/11');
+  assert.equal(orders[0].price.min, 26000);
+  assert.equal(orders[0].address, '');
+  assert.deepEqual(orders[0].validation, {
+    price_verified: false,
+    date_verified: true,
+    address_truncated: true,
+    card_truncated: true
+  });
+});
+
+test('uses local vision output to repair OCR fields and flags disagreements for review', () => {
+  const order = {
+    time: '17:30',
+    date: '28/11',
+    serviceType: 'beBike',
+    service: 'beBike',
+    fare: 56000,
+    fareMin: null,
+    fareMax: null,
+    price: { min: 56000, max: 56000, currency: 'VND' },
+    address: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu >? Ông Lãnh',
+    dropoff: '139A Đường Triệu Quang Phục',
+    pickup: { name: null, address: 'OCR pickup', truncated: false },
+    dropoffLocation: { name: null, address: 'OCR dropoff', truncated: false },
+    validation: { price_verified: true, date_verified: true }
+  };
+  const aiTrip = window.BeeOcr.parseLocalAiTrip(JSON.stringify({
+    time: '17:30',
+    date: '28/11',
+    service: 'beBike',
+    price_min: 58000,
+    price_max: 58000,
+    pickup: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh',
+    dropoff: '139A Đường Triệu Quang Phục',
+    uncertain_fields: []
+  }));
+  const merged = window.BeeOcr.mergeLocalAiTrip(order, aiTrip);
+
+  assert.equal(merged.address, '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh');
+  assert.equal(merged.fare, 58000);
+  assert.equal(merged.ai.review_required, true);
+  assert.equal(merged.validation.ai_review_required, true);
+  assert.equal(merged.validation.price_verified, false);
+  assert.equal(merged.ai.changes.pickup.ocr, order.ai.original.pickup);
+  assert.equal(merged.ai.changes.price.ai, '58000-58000');
+  assert.equal(window.BeeOcr.toStructuredTrip(merged).ai.model, 'qwen2.5vl:3b');
+});
+
+test('rejects malformed local vision JSON rather than silently accepting it', () => {
+  assert.throws(
+    () => window.BeeOcr.parseLocalAiTrip('not-json'),
+    /JSON không hợp lệ/
+  );
 });
 
 test('geocodes a named pickup against its following numbered street', async () => {
