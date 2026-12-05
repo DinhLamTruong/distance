@@ -358,7 +358,7 @@ test('exports a visible but bottom-clipped trip with missing addresses flagged',
   });
 });
 
-test('preserves browser-model evidence and flags changed address lines for review', async () => {
+test('preserves browser-model evidence and flags corrected address lines for review', async () => {
   const lines = makeLines([
     '17:30, 28/11 58.000đ',
     'beBike',
@@ -366,9 +366,11 @@ test('preserves browser-model evidence and flags changed address lines for revie
     'Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo...'
   ]);
   lines[2].tesseractText = 'Nhà Xe Tân Lập Thành, 84 Hùng Vương, P.9, Q.5';
-  lines[2].browserOcrText = lines[2].text;
+  lines[2].browserOcrText = 'Nhà Xe Tân Lập Thành, 84 Hùng Vương, Phường 9, Quận 5, TP. Hồ Chí Minh';
   lines[2].browserOcrMeanTokenProbability = 0.96;
   lines[2].browserOcrSuggested = true;
+  lines[2].browserOcrApplied = true;
+  lines[2].text = lines[2].browserOcrText;
 
   const orders = await window.BeeOcr.extractOrders(
     { lines },
@@ -377,56 +379,83 @@ test('preserves browser-model evidence and flags changed address lines for revie
   );
   assert.equal(orders.length, 1);
   assert.equal(orders[0].validation.address_ocr_review, true);
-  assert.equal(orders[0].ocr_lines[2].text, lines[2].text);
+  assert.equal(orders[0].address, lines[2].browserOcrText);
+  assert.equal(orders[0].ocr_lines[2].text, lines[2].browserOcrText);
   assert.equal(orders[0].ocr_lines[2].tesseract_text, lines[2].tesseractText);
   assert.equal(orders[0].ocr_lines[2].browser_ocr_text, lines[2].browserOcrText);
   assert.equal(orders[0].ocr_lines[2].browser_ocr_mean_token_probability, 0.96);
   assert.equal(orders[0].ocr_lines[2].browser_ocr_suggested, true);
+  assert.equal(orders[0].ocr_lines[2].browser_ocr_applied, true);
 });
 
-test('uses local vision output to repair OCR fields and flags disagreements for review', () => {
-  const order = {
-    time: '17:30',
-    date: '28/11',
-    serviceType: 'beBike',
-    service: 'beBike',
-    fare: 56000,
-    fareMin: null,
-    fareMax: null,
-    price: { min: 56000, max: 56000, currency: 'VND' },
-    address: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu >? Ông Lãnh',
-    dropoff: '139A Đường Triệu Quang Phục',
-    pickup: { name: null, address: 'OCR pickup', truncated: false },
-    dropoffLocation: { name: null, address: 'OCR dropoff', truncated: false },
-    validation: { price_verified: true, date_verified: true }
-  };
-  const aiTrip = window.BeeOcr.parseLocalAiTrip(JSON.stringify({
-    time: '17:30',
-    date: '28/11',
-    service: 'beBike',
-    price_min: 58000,
-    price_max: 58000,
-    pickup: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh',
-    dropoff: '139A Đường Triệu Quang Phục',
-    uncertain_fields: []
+test('browser OCR only applies changed output to uncertain address lines', () => {
+  const correction = '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh';
+  assert.equal(window.BeeOcr.shouldApplyBrowserOcrCorrection({
+    text: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu >? Ông Lãnh',
+    confidence: 92
+  }, correction), true);
+  assert.equal(window.BeeOcr.shouldApplyBrowserOcrCorrection({
+    text: '235B/A11/3 Nguyễn Văn Cừ, P. Cầu Ông Lãnh',
+    confidence: 55
+  }, correction), true);
+  assert.equal(window.BeeOcr.shouldApplyBrowserOcrCorrection({
+    text: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông...',
+    confidence: 92
+  }, `${correction}...`), true);
+  assert.equal(window.BeeOcr.shouldApplyBrowserOcrCorrection({
+    text: '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh',
+    confidence: 96
+  }, correction), false);
+});
+
+test('keeps exact JSON pickup completions out of browser-model rewriting', async () => {
+  const originalPickup = 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...';
+  const completedPickup = 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn';
+  window.BeeOcr.setAddressKnowledge({
+    version: 1,
+    entries: [{
+      match: originalPickup,
+      completed: completedPickup,
+      reason: 'Đối chiếu dữ liệu địa chỉ.'
+    }]
+  });
+  const lines = makeLines([
+    '17:30, 28/11 58.000đ',
+    'beBike',
+    originalPickup,
+    'ọ 14 Nguyễn Văn Bảo, TP. Hồ Chí Minh'
+  ]).map((line, index) => ({
+    ...line,
+    confidence: index === 3 ? 40 : 96
   }));
-  const merged = window.BeeOcr.mergeLocalAiTrip(order, aiTrip);
+  const canvas = {
+    width: 200,
+    height: 600,
+    getContext: () => ({
+      getImageData: () => ({
+        width: 200,
+        height: 600,
+        data: new Uint8ClampedArray(200 * 600 * 4)
+      })
+    })
+  };
+  const worker = {
+    recognize: async () => ({
+      data: { lines, text: lines.map(line => line.text).join('\n') }
+    })
+  };
 
-  assert.equal(merged.address, '235B/A11/3 Nguyễn Văn Cừ, Phường Cầu Ông Lãnh');
-  assert.equal(merged.fare, 58000);
-  assert.equal(merged.ai.review_required, true);
-  assert.equal(merged.validation.ai_review_required, true);
-  assert.equal(merged.validation.price_verified, false);
-  assert.equal(merged.ai.changes.pickup.ocr, order.ai.original.pickup);
-  assert.equal(merged.ai.changes.price.ai, '58000-58000');
-  assert.equal(window.BeeOcr.toStructuredTrip(merged).ai.model, 'qwen2.5vl:3b');
-});
-
-test('rejects malformed local vision JSON rather than silently accepting it', () => {
-  assert.throws(
-    () => window.BeeOcr.parseLocalAiTrip('not-json'),
-    /JSON không hợp lệ/
+  const result = await window.BeeOcr.recognizeTripCards(
+    canvas,
+    worker,
+    'known-address.png',
+    { useBrowserOcr: true }
   );
+
+  assert.equal(result.orders[0].address, completedPickup);
+  assert.equal(result.orders[0].address_inference.source, 'local_json_knowledge');
+  assert.deepEqual(result.browserOcrErrors, []);
+  assert.equal(result.browserOcrStats.linesProcessed, 0);
 });
 
 test('geocodes a named pickup against its following numbered street', async () => {

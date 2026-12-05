@@ -6,8 +6,6 @@
 
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'bee-distance-history-v1';
-  const ADDRESS_KNOWLEDGE_STORAGE_KEY = 'bee-distance-address-knowledge-v2';
-  const LEGACY_ADDRESS_KNOWLEDGE_STORAGE_KEY = 'bee-distance-address-knowledge-v1';
 
   let imageFile = null;
   let addresses = [];
@@ -35,114 +33,40 @@
     el.className = 'status' + (type ? ' ' + type : '');
   }
 
-  async function initializeAddressKnowledge() {
-    let storageError = null;
-    let legacySaved = null;
-    let customSaved = null;
-    let bundledLoaded = false;
-    let bundledCount = 0;
-    let bundledError = null;
-    let savedLoaded = false;
-    let activeCount = 0;
-    const savedErrors = [];
-    try {
-      legacySaved = localStorage.getItem(LEGACY_ADDRESS_KNOWLEDGE_STORAGE_KEY);
-      customSaved = localStorage.getItem(ADDRESS_KNOWLEDGE_STORAGE_KEY);
-    } catch (error) {
-      storageError = error;
-    }
-
-    if (['http:', 'https:'].includes(window.location.protocol)) {
-      try {
-        const response = await fetch(new URL('./data/address-knowledge.json', document.baseURI));
+  async function initializeRuntime() {
+    setStatus('runtimeStatus', 'Đang nạp dữ liệu địa chỉ và model AI cục bộ...', 'loading');
+    const [knowledgeResult, browserOcrResult] = await Promise.allSettled([
+      fetch('./data/address-knowledge.json').then(async response => {
         if (!response.ok) {
-          throw new Error(`Tải JSON mẫu thất bại với HTTP ${response.status}.`);
+          throw new Error(`Tải dữ liệu địa chỉ thất bại với HTTP ${response.status}.`);
         }
-        bundledCount = window.BeeOcr.setAddressKnowledge(await response.json());
-        activeCount = bundledCount;
-        bundledLoaded = true;
-      } catch (error) {
-        bundledError = error;
-      }
+        return window.BeeOcr.setAddressKnowledge(await response.json());
+      }),
+      window.BeeOcr.initializeBrowserOcr(message =>
+        setStatus('runtimeStatus', message, 'loading')
+      )
+    ]);
+
+    const messages = [];
+    let statusType = '';
+    if (knowledgeResult.status === 'fulfilled') {
+      messages.push(`Đã nạp ${knowledgeResult.value} mục dữ liệu địa chỉ.`);
+    } else {
+      statusType = 'err';
+      messages.push(`Lỗi dữ liệu địa chỉ: ${knowledgeResult.reason.message || knowledgeResult.reason}`);
     }
 
-    const mergeSavedData = (serialized, preferExisting) => {
-      if (!serialized) return;
-      try {
-        const data = JSON.parse(serialized);
-        activeCount = bundledLoaded || savedLoaded
-          ? window.BeeOcr.mergeAddressKnowledge(data, { preferExisting })
-          : window.BeeOcr.setAddressKnowledge(data);
-        savedLoaded = true;
-      } catch (error) {
-        savedErrors.push(error.message || String(error));
-      }
-    };
-    mergeSavedData(legacySaved, true);
-    mergeSavedData(customSaved, false);
-
-    if (bundledLoaded) {
-      const mergedMessage = savedLoaded
-        ? `Đã nạp JSON repo và gộp dữ liệu địa chỉ đã lưu (${activeCount} mục duy nhất).`
-        : `Đã nạp ${bundledCount} mục địa chỉ từ JSON trong repo.`;
-      const warnings = [
-        ...savedErrors,
-        ...(storageError ? [`Không đọc được dữ liệu trình duyệt: ${storageError.message || storageError}`] : [])
-      ];
-      setStatus(
-        'addressKnowledgeStatus',
-        warnings.length ? `${mergedMessage} Cảnh báo: ${warnings.join(' ')}` : mergedMessage,
-        warnings.length ? 'err' : 'ok'
-      );
-      return;
-    }
-
-    if (savedLoaded) {
-      const warnings = [
-        ...(bundledError ? [`Không tải được JSON repo: ${bundledError.message || bundledError}.`] : []),
-        ...savedErrors
-      ];
-      setStatus(
-        'addressKnowledgeStatus',
-        warnings.length
-          ? `${warnings.join(' ')} Đang dùng ${activeCount} mục đã lưu.`
-          : `Đã nạp ${activeCount} mục địa chỉ đã lưu.`,
-        warnings.length ? 'err' : 'ok'
-      );
-      return;
-    }
-
-    if (bundledError) {
-      setStatus(
-        'addressKnowledgeStatus',
-        `Không tự nạp được JSON mẫu: ${bundledError.message || bundledError}. Hãy chọn file JSON thủ công.`,
-        'err'
-      );
-      return;
-    }
-
-    if (storageError) {
-      setStatus(
-        'addressKnowledgeStatus',
-        `Không đọc được bộ nhớ trình duyệt: ${storageError.message || storageError}. Hãy chọn file JSON thủ công.`,
-        'err'
+    if (browserOcrResult.status === 'fulfilled') {
+      messages.push('AI OCR WebGPU sẵn sàng; ảnh được xử lý trong trình duyệt.');
+      if (statusType !== 'err') statusType = 'ok';
+    } else {
+      if (statusType !== 'err') statusType = '';
+      messages.push(
+        `AI OCR WebGPU không khả dụng: ${browserOcrResult.reason.message || browserOcrResult.reason}. App vẫn dùng Tesseract và dữ liệu địa chỉ cục bộ.`
       );
     }
-  }
 
-  function initializeBrowserOcr() {
-    const toggle = $('browserOcrEnabled');
-    if (!toggle) return;
-    const supported = window.BeeOcr.canRunBrowserOcr();
-    toggle.checked = false;
-    toggle.disabled = !supported;
-    setStatus(
-      'browserOcrStatus',
-      supported
-        ? 'Tùy chọn: chỉ tạo gợi ý, không ghi đè Tesseract. Lần đầu tải model ~43 MB và runtime WASM ~29 MB.'
-        : 'Model cần HTTPS/localhost và WebGPU. App vẫn dùng Tesseract + JSON trên trình duyệt này.',
-      ''
-    );
+    setStatus('runtimeStatus', messages.join(' '), statusType);
   }
 
   function originValue() {
@@ -206,9 +130,12 @@
       const serviceType = orderTypes[addr];
       const sourceOrder = latestOcrOrders.find(order => order.address === addr);
       const inferredAddress = sourceOrder?.address_inference;
-      const browserOcrReview = sourceOrder?.validation?.address_ocr_review;
+      const browserOcrCorrections = (sourceOrder?.ocr_lines || [])
+        .filter(line => line.browser_ocr_applied && ['pickup', 'dropoff'].includes(line.field_type))
+        .map(line => `${line.field_type === 'pickup' ? 'Đón' : 'Đến'}: ${line.browser_ocr_text}`);
       const browserOcrSuggestions = (sourceOrder?.ocr_lines || [])
-        .filter(line => line.browser_ocr_suggested && ['pickup', 'dropoff'].includes(line.field_type))
+        .filter(line => line.browser_ocr_suggested && !line.browser_ocr_applied &&
+          ['pickup', 'dropoff'].includes(line.field_type))
         .map(line => `${line.field_type === 'pickup' ? 'Đón' : 'Đến'}: ${line.browser_ocr_text}`);
       const isDelivery = serviceType === 'Giao hàng Siêu tốc';
       const pickupLabel = isDelivery ? 'Điểm lấy hàng' : 'Điểm đón khách';
@@ -218,8 +145,8 @@
           <div style="font-size:12px;font-weight:700;color:#0b4a99;margin-bottom:4px">Đơn #${i + 1}${serviceType ? ` — ${escapeHtml(serviceType)}` : ''} · ${pickupLabel}:</div>
           <input type="text" aria-label="${pickupLabel} ${i + 1}" value="${escapeHtml(addr)}" data-index="${i}">
           ${inferredAddress ? `<div class="muted" style="margin-top:4px;color:#9a6700">Địa chỉ được hoàn thiện từ JSON cục bộ, chưa được xác minh độc lập. ${escapeHtml(inferredAddress.reason)}</div>` : ''}
-          ${browserOcrReview ? '<div class="muted" style="margin-top:4px;color:#9a6700">Gợi ý WebGPU khác Tesseract; kết quả hiện tại vẫn giữ nguyên Tesseract.</div>' : ''}
-          ${browserOcrSuggestions.map(suggestion => `<div class="muted" style="margin-top:4px;color:#9a6700">Gợi ý model (đối chiếu ảnh): ${escapeHtml(suggestion)}</div>`).join('')}
+          ${browserOcrCorrections.map(correction => `<div class="muted" style="margin-top:4px;color:#9a6700">AI trong trình duyệt đã đọc lại dòng OCR chưa chắc chắn (hãy đối chiếu ảnh): ${escapeHtml(correction)}</div>`).join('')}
+          ${browserOcrSuggestions.map(suggestion => `<div class="muted" style="margin-top:4px;color:#9a6700">Gợi ý AI trong trình duyệt (chưa áp dụng, hãy đối chiếu ảnh): ${escapeHtml(suggestion)}</div>`).join('')}
           ${dropoff ? `<div class="muted" style="margin-top:4px;font-size:12px;color:#475467">🚩 <b>Điểm đến:</b> ${escapeHtml(dropoff)}</div>` : ''}
           <small>
             Giá cước: 
@@ -262,6 +189,7 @@
           }
           invalidateRouteResults();
         }
+        $('routeBtn').disabled = !hasOrigin() || !addresses.some(address => address.trim());
       });
     });
 
@@ -328,41 +256,6 @@
     }
   });
 
-  $('addressKnowledgeInput')?.addEventListener('change', async e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      const count = window.BeeOcr.mergeAddressKnowledge(data);
-      try {
-        localStorage.setItem(ADDRESS_KNOWLEDGE_STORAGE_KEY, JSON.stringify(data));
-        setStatus('addressKnowledgeStatus', `Đã nạp và lưu ${count} mục địa chỉ cục bộ.`, 'ok');
-      } catch (error) {
-        setStatus(
-          'addressKnowledgeStatus',
-          `Đã nạp ${count} mục cho phiên này nhưng không lưu được trên trình duyệt: ${error.message || error}`,
-          'err'
-        );
-      }
-    } catch (error) {
-      setStatus(
-        'addressKnowledgeStatus',
-        `Không nạp được file JSON: ${error.message || error}. Bộ dữ liệu trước đó (nếu có) vẫn được giữ.`,
-        'err'
-      );
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  $('browserOcrEnabled')?.addEventListener('change', () => {
-    if ($('browserOcrEnabled').checked) {
-      setStatus('browserOcrStatus', 'Model WebGPU sẽ được nạp khi quét (~43 MB model + ~29 MB runtime); gợi ý không tự thay Tesseract.', 'ok');
-    } else {
-      setStatus('browserOcrStatus', 'Đang dùng Tesseract + JSON; model WebGPU chưa được nạp.', '');
-    }
-  });
-
   // Bấm nút Đọc OCR
   $('ocrBtn')?.addEventListener('click', async () => {
     if (!imageFile) return;
@@ -384,9 +277,7 @@
         worker,
         imageFile.name,
         {
-          useLocalAi: $('localAiEnabled')?.checked,
-          useBrowserOcr: $('browserOcrEnabled')?.checked,
-          onAiStatus: msg => setStatus('ocrStatus', msg, 'loading'),
+          useBrowserOcr: true,
           onBrowserOcrStatus: msg => setStatus('ocrStatus', msg, 'loading')
         }
       );
@@ -464,42 +355,32 @@
         const cropSummary = recognition.usedCardCrops
           ? `Đã OCR riêng ${recognition.cardCount} card; `
           : 'Không dò được viền card, đã OCR toàn ảnh; ';
-        const aiOrders = foundOrders.filter(order => order.ai);
-        const aiReviewCount = aiOrders.filter(order => order.ai.review_required).length;
         const inferredAddressCount = foundOrders.filter(order => order.address_inference).length;
-        const aiSummary = $('localAiEnabled')?.checked
-          ? recognition.aiErrors.length
-            ? ` AI cục bộ lỗi ở ${recognition.aiErrors.length} card: ${recognition.aiErrors[0].message} Giữ kết quả Tesseract.`
-            : ` Đã xử lý ${aiOrders.length}/${foundOrders.length} chuyến bằng AI cục bộ; ${aiReviewCount} chuyến có trường AI khác OCR/cần rà soát.`
-          : '';
+        const aiSummary = recognition.browserOcrErrors.length
+          ? ` AI OCR không khả dụng: ${recognition.browserOcrErrors[0].message} App giữ kết quả Tesseract.`
+          : recognition.browserOcrStats.linesProcessed
+            ? ` AI OCR đã đọc lại ${recognition.browserOcrStats.linesProcessed} dòng, hiệu chỉnh ${recognition.browserOcrStats.linesApplied} dòng chưa chắc chắn.`
+            : ' OCR đủ tin cậy, không cần AI hỗ trợ.';
         const partialSummary = foundOrders.length > completeOrders.length
           ? ` Có ${foundOrders.length - completeOrders.length} card bị cắt/thiếu địa chỉ (chỉ có trong JSON).`
           : '';
         const inferredSummary = inferredAddressCount
           ? ` Đã hoàn thiện ${inferredAddressCount} địa chỉ bằng JSON cục bộ; chưa được xác minh độc lập.`
           : '';
-        const browserOcrSummary = $('browserOcrEnabled')?.checked
-          ? recognition.browserOcrErrors.length
-            ? ` Model OCR WebGPU lỗi: ${recognition.browserOcrErrors[0].message} Giữ Tesseract + JSON.`
-            : ` Model WebGPU đã đọc ${recognition.browserOcrStats.linesProcessed} dòng; có ${recognition.browserOcrStats.linesSuggested} gợi ý khác Tesseract. Không tự ghi đè; hãy đối chiếu ảnh.`
-          : '';
         setStatus(
           'ocrStatus',
-          `✅ Quét xong trong ${scanDuration}s! ${cropSummary}nhận diện ${foundOrders.length} chuyến (${serviceSummary}); thêm ${addedCount} địa chỉ, cập nhật ${updatedCount}.${browserOcrSummary}${aiSummary}${inferredSummary}${partialSummary} Vui lòng rà lại địa chỉ và giá cước trước khi tính khoảng cách.`,
+          `✅ Quét xong trong ${scanDuration}s! ${cropSummary}nhận diện ${foundOrders.length} chuyến (${serviceSummary}); thêm ${addedCount} địa chỉ, cập nhật ${updatedCount}.${aiSummary}${inferredSummary}${partialSummary} Vui lòng rà lại địa chỉ và giá cước trước khi tính khoảng cách.`,
           'ok'
         );
       } else {
         latestOcrOrders = [];
         $('exportJsonBtn').disabled = true;
-        const aiFailure = recognition.aiErrors?.length
-          ? ` AI cục bộ không nhận diện được: ${recognition.aiErrors.map(error => error.message).join(' ')}`
-          : '';
-        const browserOcrFailure = recognition.browserOcrErrors?.length
-          ? ` Model OCR WebGPU không khả dụng: ${recognition.browserOcrErrors[0].message} App đã giữ Tesseract + JSON.`
+        const aiFailure = recognition.browserOcrErrors?.length
+          ? ` AI OCR không khả dụng: ${recognition.browserOcrErrors.map(error => error.message).join(' ')}`
           : '';
         setStatus(
           'ocrStatus',
-          `OCR đã quét nhưng chưa nhận diện được địa chỉ phù hợp.${browserOcrFailure}${aiFailure} Vui lòng bấm vào "Xem chữ OCR gốc" để kiểm tra.`,
+          `OCR đã quét nhưng chưa nhận diện được địa chỉ phù hợp.${aiFailure} Vui lòng bấm vào "Xem chữ OCR gốc" để kiểm tra.`,
           'err'
         );
       }
@@ -808,7 +689,6 @@
   });
 
   // Khởi động
-  initializeAddressKnowledge();
-  initializeBrowserOcr();
+  initializeRuntime();
   renderAddresses();
 })();

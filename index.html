@@ -21,26 +21,7 @@
         <button id="ocrBtn" disabled>🔍 Đọc địa chỉ</button>
         <button id="exportJsonBtn" class="secondary" disabled>Xuất JSON OCR</button>
       </div>
-      <label class="muted" style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
-        <input id="browserOcrEnabled" type="checkbox" style="width: auto;">
-        OCR tiếng Việt trong trình duyệt (ONNX Runtime WebGPU)
-      </label>
-      <div id="browserOcrStatus" class="status" style="margin-top: 4px;"></div>
-      <label class="muted" style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
-        <input id="localAiEnabled" type="checkbox" style="width: auto;">
-        Tăng cường bằng AI cục bộ qua Ollama (tùy chọn)
-      </label>
-      <label class="muted" style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
-        Bộ dữ liệu địa chỉ cục bộ (JSON):
-        <input id="addressKnowledgeInput" type="file" accept=".json,application/json" style="width: auto;">
-      </label>
-      <div class="muted" style="margin-top: 4px; font-size: 12px;">
-        <a href="data/address-knowledge.json" download="address-knowledge.json">Tải JSON mẫu</a>
-        <span> · Được lưu trên trình duyệt này sau khi nạp.</span>
-      </div>
-      <div id="addressKnowledgeStatus" class="status" style="margin-top: 4px;">
-        Chưa nạp bộ dữ liệu địa chỉ. Nạp JSON mẫu hoặc JSON của bạn để hoàn thiện các địa chỉ bị cắt.
-      </div>
+      <div id="runtimeStatus" class="status" style="margin-top: 10px;">Đang nạp dữ liệu địa chỉ và model OCR trong trình duyệt...</div>
       <img id="preview" class="preview" hidden alt="Ảnh xem trước">
       
       <div id="ocrStatus" class="status">Chưa chọn ảnh.</div>
@@ -102,8 +83,8 @@
 
   <!-- Scripts tách rời theo module rõ ràng -->
   <script src="js/address-fix.js"></script>
-  <script src="js/ocr.js?v=20261128.2010"></script>
+  <script src="js/ocr.js?v=20261205.2"></script>
   <script src="js/geocode.js"></script>
-  <script src="js/app.js?v=20261128.2010"></script>
+  <script src="js/app.js?v=20261205.2"></script>
 </body>
 </html>
