@@ -36,7 +36,7 @@
   async function initializeRuntime() {
     setStatus('runtimeStatus', 'Đang nạp dữ liệu địa chỉ và model OCR trong trình duyệt...', 'loading');
     const [knowledgeResult, browserOcrResult] = await Promise.allSettled([
-      fetch('./data/address-knowledge.json?v=20261205.6', { cache: 'no-store' }).then(async response => {
+      fetch('./data/address-knowledge.json?v=20261205.8', { cache: 'no-store' }).then(async response => {
         if (!response.ok) {
           throw new Error(`Tải dữ liệu địa chỉ thất bại với HTTP ${response.status}.`);
         }
@@ -476,6 +476,10 @@
     try {
       results = validList.map(address => ({
         address,
+        mapSearchQuery: latestOcrOrders.find(order =>
+          normalizeOrderText(order.address) === normalizeOrderText(address)
+        )
+          ?.address_inference?.map_search || null,
         dropoff: orderDropoffs[address] ?? null,
         serviceType: orderTypes[address] ?? null,
         fare: orderFares[address] ?? null,
@@ -523,9 +527,10 @@
   }
 
   function mapsUrl(r) {
+    const destination = r.mapSearchQuery || r.address;
     return 'https://www.google.com/maps/dir/?api=1&origin=' +
       encodeURIComponent(originValue()) +
-      '&destination=' + encodeURIComponent(r.address + ', Việt Nam') +
+      '&destination=' + encodeURIComponent(destination + ', Việt Nam') +
       '&travelmode=two-wheeler';
   }
 

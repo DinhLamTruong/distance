@@ -884,6 +884,8 @@
       if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
           typeof entry.match !== 'string' || typeof entry.completed !== 'string' ||
           typeof entry.reason !== 'string' ||
+          (entry.map_search != null &&
+            (typeof entry.map_search !== 'string' || entry.map_search.trim().length > 500)) ||
           (entry.aliases != null && (!Array.isArray(entry.aliases) ||
             entry.aliases.length > 20 || entry.aliases.some(alias => typeof alias !== 'string')))) {
         throw new Error(`Mục địa chỉ #${index + 1} cần có match, completed và reason dạng chuỗi; aliases nếu có phải là mảng tối đa 20 chuỗi.`);
@@ -908,7 +910,12 @@
           throw new Error(`JSON địa chỉ có match bị trùng ở mục #${index + 1}.`);
         }
         seenMatches.add(normalizedMatch);
-        validatedEntries.push({ match, completed, reason });
+        validatedEntries.push({
+          match,
+          completed,
+          reason,
+          mapSearch: entry.map_search?.trim() || null
+        });
       }
     });
     if (validatedEntries.length > 1000) {
@@ -959,7 +966,8 @@
       original: address,
       completed: entry.completed,
       source: 'local_json_knowledge',
-      reason: entry.reason
+      reason: entry.reason,
+      map_search: entry.mapSearch
     };
   }
 

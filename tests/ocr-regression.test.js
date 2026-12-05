@@ -459,6 +459,10 @@ test('completes the screenshot pickups and dropoffs from exact JSON rules', asyn
   assert.equal(result.orders[0].dropoff_inference.source, 'local_json_knowledge');
   assert.equal(result.orders[1].address, bundledAddressKnowledge.entries[0].completed);
   assert.equal(result.orders[1].address_inference.source, 'local_json_knowledge');
+  assert.equal(
+    result.orders[1].address_inference.map_search,
+    'Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn'
+  );
   assert.equal(result.orders[1].dropoff, bundledAddressKnowledge.entries[2].completed);
   assert.equal(result.orders[1].dropoff_inference.source, 'local_json_knowledge');
   assert.equal(result.orders[2].address, bundledAddressKnowledge.entries[1].completed);
