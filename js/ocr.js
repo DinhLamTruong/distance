@@ -309,6 +309,7 @@
     line = line
       .replace(/(?:\.{2,}|…)\s*$/, '')
       .replace(/^o\s+(?=cổng\s+chính\b)/iu, '')
+      .replace(/^q\s+(?=điểm\s+đón\s+trả(?:\s|-|$))/iu, '')
       .replace(/^l\s*-\s*(?=điểm\s+đón\s+trả)/iu, '')
       .replace(/^l\s*-\s*(?=(?:[óòọôơo0]\s*)?\/\s*\d)/iu, '')
       .replace(/^[=~<>^]{1,2}\s*(?=2\s+(?:phẩm|trường\s+sơn)\b)/iu, '')
@@ -746,7 +747,8 @@
       .replace(/(?:\.{2,}|…)/gu, ' ')
       .replace(/[^\p{L}\d]+/gu, ' ')
       .trim()
-      .replace(/\s+/gu, ' ');
+      .replace(/\s+/gu, ' ')
+      .replace(/(^|\s)thanh pho(?=\s|$)/gu, '$1tp');
   }
 
   function normalizeAdministrativeSearchText(value) {
@@ -947,7 +949,7 @@
     return addressKnowledgeEntries.length;
   }
 
-  function inferKnownPickupCompletion(address) {
+  function inferKnownAddressCompletion(address) {
     const normalizedAddress = normalizeKnowledgeText(address);
     const entry = addressKnowledgeEntries.find(rule =>
       normalizeKnowledgeText(rule.match) === normalizedAddress
@@ -962,7 +964,8 @@
   }
 
   function addressNeedsBrowserOcrReview(order, field) {
-    if (field === 'pickup' && order.address_inference) return false;
+    if ((field === 'pickup' && order.address_inference) ||
+        (field === 'dropoff' && order.dropoff_inference)) return false;
     const text = field === 'pickup' ? order.address : order.dropoff;
     if (!text || /(?:\.{2,}|…)\s*$/u.test(text) || /[<>{}\[\]^=?|\\]/u.test(text)) {
       return true;
@@ -985,7 +988,7 @@
     let browserOcrFailure = null;
     const enhanceWithBrowserOcr = async (data, cardCanvas, cardIndex, orders) => {
       if (!options.useBrowserOcr) return data;
-      if (orders.some(order => order.address_inference)) return data;
+      if (orders.some(order => order.address_inference || order.dropoff_inference)) return data;
       if (orders.length && !orders.some(needsBrowserOcrReview)) return data;
       if (browserOcrFailure) return data;
       try {
@@ -1174,8 +1177,10 @@
       if (dropoffTruncation && cleanedDropoff && !/(?:\.{2,}|…)\s*$/u.test(cleanedDropoff)) {
         cleanedDropoff += dropoffTruncation;
       }
-      const addressInference = inferKnownPickupCompletion(cleanedPickup);
+      const addressInference = inferKnownAddressCompletion(cleanedPickup);
       if (addressInference) cleanedPickup = addressInference.completed;
+      const dropoffInference = inferKnownAddressCompletion(cleanedDropoff);
+      if (dropoffInference) cleanedDropoff = dropoffInference.completed;
 
       const hasPickup = cleanedPickup && cleanedPickup.length >= 6;
       const isVisiblePartialTrip = options.isCardCrop && options.cardTruncated &&
@@ -1227,6 +1232,7 @@
             address: cleanedPickup || '',
             address_inference: addressInference,
             dropoff: cleanedDropoff || null,
+            dropoff_inference: dropoffInference,
             serviceType,
             fare: fareRange?.max ?? fare,
             fareMin: fareRange?.min ?? null,
@@ -1291,6 +1297,7 @@
       ocr_lines: order.ocr_lines
     };
     if (order.address_inference) trip.address_inference = order.address_inference;
+    if (order.dropoff_inference) trip.dropoff_inference = order.dropoff_inference;
     return trip;
   }
 

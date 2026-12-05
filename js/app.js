@@ -34,9 +34,9 @@
   }
 
   async function initializeRuntime() {
-    setStatus('runtimeStatus', 'Đang nạp dữ liệu địa chỉ và model AI cục bộ...', 'loading');
+    setStatus('runtimeStatus', 'Đang nạp dữ liệu địa chỉ và model OCR trong trình duyệt...', 'loading');
     const [knowledgeResult, browserOcrResult] = await Promise.allSettled([
-      fetch('./data/address-knowledge.json').then(async response => {
+      fetch('./data/address-knowledge.json?v=20261205.6', { cache: 'no-store' }).then(async response => {
         if (!response.ok) {
           throw new Error(`Tải dữ liệu địa chỉ thất bại với HTTP ${response.status}.`);
         }
@@ -130,6 +130,7 @@
       const serviceType = orderTypes[addr];
       const sourceOrder = latestOcrOrders.find(order => order.address === addr);
       const inferredAddress = sourceOrder?.address_inference;
+      const inferredDropoffAddress = sourceOrder?.dropoff_inference;
       const browserOcrCorrections = (sourceOrder?.ocr_lines || [])
         .filter(line => line.browser_ocr_applied && ['pickup', 'dropoff'].includes(line.field_type))
         .map(line => `${line.field_type === 'pickup' ? 'Đón' : 'Đến'}: ${line.browser_ocr_text}`);
@@ -148,6 +149,7 @@
           ${browserOcrCorrections.map(correction => `<div class="muted" style="margin-top:4px;color:#9a6700">AI trong trình duyệt đã đọc lại dòng OCR chưa chắc chắn (hãy đối chiếu ảnh): ${escapeHtml(correction)}</div>`).join('')}
           ${browserOcrSuggestions.map(suggestion => `<div class="muted" style="margin-top:4px;color:#9a6700">Gợi ý AI trong trình duyệt (chưa áp dụng, hãy đối chiếu ảnh): ${escapeHtml(suggestion)}</div>`).join('')}
           ${dropoff ? `<div class="muted" style="margin-top:4px;font-size:12px;color:#475467">🚩 <b>Điểm đến:</b> ${escapeHtml(dropoff)}</div>` : ''}
+          ${inferredDropoffAddress ? `<div class="muted" style="margin-top:4px;color:#9a6700">Điểm đến được hoàn thiện từ JSON cục bộ, chưa được xác minh độc lập. ${escapeHtml(inferredDropoffAddress.reason)}</div>` : ''}
           <small>
             Giá cước: 
             <input type="number" min="0" step="1000" data-fare="${i}" value="${fare ?? ''}" placeholder="đồng" style="width:120px;padding:5px 8px;border:1px solid #d0d5dd;border-radius:6px"> đ
@@ -355,7 +357,8 @@
         const cropSummary = recognition.usedCardCrops
           ? `Đã OCR riêng ${recognition.cardCount} card; `
           : 'Không dò được viền card, đã OCR toàn ảnh; ';
-        const inferredAddressCount = foundOrders.filter(order => order.address_inference).length;
+        const inferredAddressCount = foundOrders.reduce((count, order) =>
+          count + Number(!!order.address_inference) + Number(!!order.dropoff_inference), 0);
         const aiSummary = recognition.browserOcrErrors.length
           ? ` AI OCR không khả dụng: ${recognition.browserOcrErrors[0].message} App giữ kết quả Tesseract.`
           : recognition.browserOcrStats.linesProcessed
@@ -436,7 +439,8 @@
   });
 
   // Tính khoảng cách
-  $('routeBtn')?.addEventListener('click', async () => {
+  $('routeBtn')?.addEventListener('click', async event => {
+    event.preventDefault();
     const fixer = window.AddressFixer;
     addresses = addresses.map(a => {
       const cleaned = fixer ? fixer.cleanAndFixAddress(a) : a.trim();
@@ -469,48 +473,46 @@
     }
 
     $('routeBtn').disabled = true;
-    results = validList.map(address => ({
-      address,
-      dropoff: orderDropoffs[address] ?? null,
-      serviceType: orderTypes[address] ?? null,
-      fare: orderFares[address] ?? null,
-      fareMin: orderFareRanges[address]?.min ?? null,
-      fareMax: orderFareRanges[address]?.max ?? null,
-      kmManual: null,
-      km: null,
-      minutes: null
-    }));
-    renderResults();
-
-    let originPoint;
     try {
-      setStatus('routeStatus', 'Đang định vị địa chỉ xuất phát...', 'loading');
-      originPoint = await window.BeeGeocode.getOriginPoint(originValue());
-    } catch (e) {
-      setStatus('routeStatus', e.message, 'err');
-      $('routeBtn').disabled = false;
-      return;
-    }
-
-    for (let i = 0; i < results.length; i++) {
-      setStatus('routeStatus', `Đang tính lộ trình đến điểm đón đơn ${i + 1}/${results.length}: ${results[i].address}`, 'loading');
-      await window.BeeGeocode.estimateOrder(results[i], originPoint);
+      results = validList.map(address => ({
+        address,
+        dropoff: orderDropoffs[address] ?? null,
+        serviceType: orderTypes[address] ?? null,
+        fare: orderFares[address] ?? null,
+        fareMin: orderFareRanges[address]?.min ?? null,
+        fareMax: orderFareRanges[address]?.max ?? null,
+        kmManual: null,
+        km: null,
+        minutes: null
+      }));
       renderResults();
-      await new Promise(r => setTimeout(r, 600));
+
+      setStatus('routeStatus', 'Đang định vị địa chỉ xuất phát...', 'loading');
+      const originPoint = await window.BeeGeocode.getOriginPoint(originValue());
+
+      for (let i = 0; i < results.length; i++) {
+        setStatus('routeStatus', `Đang tính lộ trình đến điểm đón đơn ${i + 1}/${results.length}: ${results[i].address}`, 'loading');
+        await window.BeeGeocode.estimateOrder(results[i], originPoint);
+        renderResults();
+        await new Promise(resolve => setTimeout(resolve, 600));
+      }
+
+      sortResults();
+      renderResults();
+      saveHistory();
+
+      const badCount = results.filter(result => result.km == null && result.kmManual == null).length;
+      if (badCount) {
+        setStatus('routeStatus', `Hoàn tất! Có ${badCount} đơn chưa tự động tính được đường đi — bạn có thể bấm "Mở Google Maps" và tự điền số km.`, 'err');
+      } else {
+        setStatus('routeStatus', '✅ Đã tính xong khoảng cách đường bộ xe máy đến các điểm đón!', 'ok');
+      }
+    } catch (error) {
+      console.error(error);
+      setStatus('routeStatus', `Không thể tính khoảng cách: ${error.message || error}`, 'err');
+    } finally {
+      $('routeBtn').disabled = !hasOrigin() || !addresses.some(address => address.trim());
     }
-
-    sortResults();
-    renderResults();
-    saveHistory();
-
-    const badCount = results.filter(r => r.km == null && r.kmManual == null).length;
-    if (badCount) {
-      setStatus('routeStatus', `Hoàn tất! Có ${badCount} đơn chưa tự động tính được đường đi — bạn có thể bấm "Mở Google Maps" và tự điền số km.`, 'err');
-    } else {
-      setStatus('routeStatus', '✅ Đã tính xong khoảng cách đường bộ xe máy đến các điểm đón!', 'ok');
-    }
-
-    $('routeBtn').disabled = false;
   });
 
   function fmtTime(min) {

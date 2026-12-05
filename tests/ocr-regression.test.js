@@ -408,26 +408,28 @@ test('browser OCR only applies changed output to uncertain address lines', () =>
   }, correction), false);
 });
 
-test('keeps exact JSON pickup completions out of browser-model rewriting', async () => {
-  const originalPickup = 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở L...';
-  const completedPickup = 'Cổng Chính - Đại Học Công Nghiệp Thực Phẩm TP. Hồ Chí Minh - Trụ Sở Lê Trọng Tấn';
-  window.BeeOcr.setAddressKnowledge({
-    version: 1,
-    entries: [{
-      match: originalPickup,
-      completed: completedPickup,
-      reason: 'Đối chiếu dữ liệu địa chỉ.'
-    }]
-  });
+test('completes the screenshot pickups and dropoffs from exact JSON rules', async () => {
+  window.BeeOcr.setAddressKnowledge(bundledAddressKnowledge);
   const lines = makeLines([
-    '17:30, 28/11 58.000đ',
+    '17:30, 28/T" 58.000đ',
     'beBike',
-    originalPickup,
-    'ọ 14 Nguyễn Văn Bảo, TP. Hồ Chí Minh'
-  ]).map((line, index) => ({
-    ...line,
-    confidence: index === 3 ? 40 : 96
-  }));
+    '- Nhà Xe Tân Lập Thành, 84 Hùng Vương,',
+    'S> P.9, Q.5, Hồ Chí Minh',
+    'ọ Đại Học Công Nghiệp TP.HCM - Cổng 2,',
+    '12 Nguyễn Văn Bảo, Phường Hạnh Thông...',
+    '17:55, 28/11 56.000đ',
+    'beBike',
+    '© Cổng Chính - Đại Học Công Nghiệp Thực',
+    '=> Phẩm Thành Phố Hồ Chí Minh - Trụ Sở L...',
+    'ọ Nhà Xe Cúc Phương, 97I Nguyễn Duy',
+    'Dương, Phường An Đông, Thành Phố Hồ...',
+    '18:30, 28/T 28.000đ',
+    'beBike',
+    'Q Điểm Đón Trả - Tòa Nhà Phương Nam, 28',
+    '&Z Trường Sơn, Phường Tân Sơn Hòa, Thàn...',
+    'ọ 766/16/23/8 Cách Mạng Tháng 8,',
+    'Phường Tân Sơn Nhất, Thành Phố Hồ Chí...'
+  ]).map(line => ({ ...line, confidence: 40 }));
   const canvas = {
     width: 200,
     height: 600,
@@ -452,8 +454,17 @@ test('keeps exact JSON pickup completions out of browser-model rewriting', async
     { useBrowserOcr: true }
   );
 
-  assert.equal(result.orders[0].address, completedPickup);
-  assert.equal(result.orders[0].address_inference.source, 'local_json_knowledge');
+  assert.equal(result.orders.length, 3);
+  assert.equal(result.orders[0].dropoff, bundledAddressKnowledge.entries[4].completed);
+  assert.equal(result.orders[0].dropoff_inference.source, 'local_json_knowledge');
+  assert.equal(result.orders[1].address, bundledAddressKnowledge.entries[0].completed);
+  assert.equal(result.orders[1].address_inference.source, 'local_json_knowledge');
+  assert.equal(result.orders[1].dropoff, bundledAddressKnowledge.entries[2].completed);
+  assert.equal(result.orders[1].dropoff_inference.source, 'local_json_knowledge');
+  assert.equal(result.orders[2].address, bundledAddressKnowledge.entries[1].completed);
+  assert.equal(result.orders[2].address_inference.source, 'local_json_knowledge');
+  assert.equal(result.orders[2].dropoff, bundledAddressKnowledge.entries[3].completed);
+  assert.equal(result.orders[2].dropoff_inference.source, 'local_json_knowledge');
   assert.deepEqual(result.browserOcrErrors, []);
   assert.equal(result.browserOcrStats.linesProcessed, 0);
 });

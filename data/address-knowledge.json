@@ -19,6 +19,30 @@
       ],
       "completed": "Điểm Đón Trả - Tòa Nhà Phương Nam, 28 Trường Sơn, Phường Tân Sơn Hòa, Thành phố Hồ Chí Minh",
       "reason": "Hoàn thiện phần Thành... theo địa chỉ người dùng cung cấp; cần xác minh với nguồn địa chỉ chính thức."
+    },
+    {
+      "match": "Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành Phố Hồ...",
+      "aliases": [
+        "Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành Phố Hồ Chí..."
+      ],
+      "completed": "Nhà Xe Cúc Phương, 97I Nguyễn Duy Dương, Phường An Đông, Thành phố Hồ Chí Minh",
+      "reason": "Hoàn thiện phần Thành Phố Hồ... đã nhìn thấy trong ảnh; cần xác minh với nguồn địa chỉ chính thức."
+    },
+    {
+      "match": "766/16/23/8 Cách Mạng Tháng 8, Phường Tân Sơn Nhất, Thành Phố Hồ Chí...",
+      "aliases": [
+        "766/16/23/8 Cách Mạng Tháng 8, Phường Tân Sơn Nhất, Thành Phố Hồ..."
+      ],
+      "completed": "766/16/23/8 Cách Mạng Tháng 8, Phường Tân Sơn Nhất, Thành phố Hồ Chí Minh",
+      "reason": "Hoàn thiện phần Thành Phố Hồ Chí... đã nhìn thấy trong ảnh; cần xác minh với nguồn địa chỉ chính thức."
+    },
+    {
+      "match": "Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông...",
+      "aliases": [
+        "Đại Học Công Nghiệp TP.HCM - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông..."
+      ],
+      "completed": "Đại Học Công Nghiệp TP. Hồ Chí Minh - Cổng 2, 12 Nguyễn Văn Bảo, Phường Hạnh Thông, TP. Hồ Chí Minh",
+      "reason": "Hoàn thiện phần thành phố theo tên trường và vị trí hiển thị trong ảnh; cần xác minh với nguồn địa chỉ chính thức."
     }
   ],
   "administrative_catalog": {
